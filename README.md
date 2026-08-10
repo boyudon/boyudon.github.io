@@ -2,7 +2,7 @@
 
 เว็บส่วนตัว — https://boyudon.github.io/
 
-## Stock Tagger
+## Boyudon Stock Tagger
 
 ตัวช่วยคิด **Title, Keyword และ Category** สำหรับ Adobe Stock
 
