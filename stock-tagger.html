@@ -1,0 +1,1690 @@
+<title>Stock Tagger — ตัวช่วยคิด Title &amp; Keyword</title>
+
+<style>
+:root{
+  --bg:#e9ebef;
+  --surface:#ffffff;
+  --surface-2:#f3f4f7;
+  --surface-3:#e4e7ec;
+  --line:#d3d8e0;
+  --line-strong:#bcc3cd;
+  --ink:#191c22;
+  --ink-2:#535a66;
+  --ink-3:#858d9a;
+  --accent:#a85410;
+  --accent-ink:#8a4409;
+  --accent-soft:#fbeeddaa;
+  --on-accent:#ffffff;
+  --ok:#2c7a52;
+  --ok-soft:#e2f2e9;
+  --warn:#9a6a08;
+  --warn-soft:#faf0d8;
+  --crit:#ab332a;
+  --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+
+  --font-ui:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,"Noto Sans Thai","Leelawadee UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121419;
+    --surface:#1a1d23;
+    --surface-2:#21242c;
+    --surface-3:#282c35;
+    --line:#2e333c;
+    --line-strong:#3d434e;
+    --ink:#e7eaf0;
+    --ink-2:#a2aab7;
+    --ink-3:#6e7683;
+    --accent:#e79a4a;
+    --accent-ink:#f0ad66;
+    --accent-soft:#2b2117;
+    --on-accent:#1a1206;
+    --ok:#5cb387;
+    --ok-soft:#17271f;
+    --warn:#d5a343;
+    --warn-soft:#2a2415;
+    --crit:#e0776a;
+    --crit-soft:#2c1a18;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121419; --surface:#1a1d23; --surface-2:#21242c; --surface-3:#282c35;
+  --line:#2e333c; --line-strong:#3d434e;
+  --ink:#e7eaf0; --ink-2:#a2aab7; --ink-3:#6e7683;
+  --accent:#e79a4a; --accent-ink:#f0ad66; --accent-soft:#2b2117; --on-accent:#1a1206;
+  --ok:#5cb387; --ok-soft:#17271f; --warn:#d5a343; --warn-soft:#2a2415;
+  --crit:#e0776a; --crit-soft:#2c1a18;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+:root[data-theme="light"]{
+  --bg:#e9ebef; --surface:#ffffff; --surface-2:#f3f4f7; --surface-3:#e4e7ec;
+  --line:#d3d8e0; --line-strong:#bcc3cd;
+  --ink:#191c22; --ink-2:#535a66; --ink-3:#858d9a;
+  --accent:#a85410; --accent-ink:#8a4409; --accent-soft:#fbeeddaa; --on-accent:#ffffff;
+  --ok:#2c7a52; --ok-soft:#e2f2e9; --warn:#9a6a08; --warn-soft:#faf0d8;
+  --crit:#ab332a; --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-ui); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 96px}
+
+/* ---------- header ---------- */
+.top{
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%);
+}
+.top-in{max-width:1240px;margin:0 auto;padding:22px 20px 20px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.brand{flex:1 1 320px;min-width:0}
+.eyebrow{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);display:flex;align-items:center;gap:8px;margin-bottom:6px;
+}
+.eyebrow::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.45;max-width:220px}
+h1{
+  margin:0;font-family:var(--font-mono);font-weight:600;font-size:clamp(20px,3vw,27px);
+  letter-spacing:-.015em;text-wrap:balance;
+}
+h1 span{color:var(--ink-3);font-weight:400}
+.sub{margin:6px 0 0;color:var(--ink-2);font-size:13.5px;max-width:62ch}
+
+.meters{display:flex;gap:8px;flex-wrap:wrap}
+.meter{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:7px 12px 8px;min-width:104px;box-shadow:var(--shadow);
+}
+.meter b{
+  display:block;font-family:var(--font-mono);font-size:19px;line-height:1.2;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+.meter small{
+  display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);margin-top:1px;
+}
+.meter.is-ok b{color:var(--ok)} .meter.is-warn b{color:var(--warn)} .meter.is-crit b{color:var(--crit)}
+
+.theme-btn{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:8px 11px;cursor:pointer;font-family:var(--font-mono);font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);align-self:flex-end;
+}
+.theme-btn:hover{border-color:var(--line-strong);color:var(--ink)}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start;padding-top:22px}
+@media (max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid>*{min-width:0}
+
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.panel-hd{
+  display:flex;align-items:center;gap:10px;padding:11px 16px;
+  border-bottom:1px solid var(--line);background:var(--surface-2);
+}
+.panel-hd h2{
+  margin:0;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-2);font-weight:600;
+}
+.panel-hd .tag{
+  margin-left:auto;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);
+}
+.panel-bd{padding:16px}
+
+/* ---------- form ---------- */
+.fields{display:flex;flex-direction:column;gap:14px}
+.f label{
+  display:flex;align-items:baseline;gap:8px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-2);margin-bottom:5px;
+}
+.f label i{font-style:normal;font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:11.5px;color:var(--ink-3)}
+.f label b{
+  margin-left:auto;font-weight:500;color:var(--accent);font-size:9px;letter-spacing:.1em;
+}
+input[type=text],textarea,select{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px 10px;color:var(--ink);
+}
+input[type=text]:hover,textarea:hover,select:hover{border-color:var(--line-strong)}
+input[type=text]:focus,textarea:focus,select:focus{
+  outline:none;border-color:var(--accent);background:var(--surface);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+::placeholder{color:var(--ink-3)}
+textarea{resize:vertical;min-height:56px}
+
+.picks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pick{
+  background:transparent;border:1px dashed var(--line-strong);border-radius:999px;
+  padding:2px 9px;font-size:11.5px;color:var(--ink-2);cursor:pointer;line-height:1.7;
+}
+.pick:hover{border-style:solid;border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.row2{grid-template-columns:1fr}}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.btn{
+  border:1px solid var(--line-strong);background:var(--surface-2);border-radius:var(--r);
+  padding:8px 14px;cursor:pointer;font-size:13px;font-weight:500;
+}
+.btn:hover{background:var(--surface-3)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn-ghost{background:transparent;border-color:var(--line)}
+
+/* ---------- titles ---------- */
+.titles{display:flex;flex-direction:column;gap:9px}
+.tl{
+  display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;
+  border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface-2);
+  cursor:pointer;text-align:left;width:100%;transition:border-color .12s,background .12s;
+}
+.tl:hover{border-color:var(--line-strong);background:var(--surface-3)}
+.tl.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.tl .no{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);
+  border:1px solid var(--line-strong);border-radius:3px;padding:1px 5px;margin-top:2px;
+}
+.tl.on .no{color:var(--accent-ink);border-color:var(--accent)}
+.tl .txt{min-width:0;font-size:14.5px;line-height:1.45}
+.tl .kind{
+  display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);margin-bottom:3px;
+}
+.tl .body{display:block}
+.tl .len{
+  display:block;font-family:var(--font-mono);font-size:11px;font-variant-numeric:tabular-nums;
+  color:var(--ink-3);margin-top:4px;
+}
+.tl.over .len{color:var(--crit);font-weight:600}
+
+.final{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.final-hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.final-hd span{font-family:var(--font-mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-2)}
+.final-hd .cnt{margin-left:auto;font-family:var(--font-mono);font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.final-hd .cnt.crit{color:var(--crit);font-weight:600}
+#finalTitle{min-height:62px;font-size:14.5px}
+
+/* ---------- keywords ---------- */
+.kw-bar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);
+}
+.kw-bar .lbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.kw-add{display:flex;gap:6px;margin-left:auto;flex:1 1 200px;max-width:340px}
+.kw-add input{background:var(--surface)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
+  background:var(--surface-2);border-radius:999px;padding:3px 5px 3px 4px;
+  font-size:13px;line-height:1.6;cursor:pointer;transition:border-color .12s;
+}
+.chip:hover{border-color:var(--crit);background:var(--crit-soft)}
+.chip:hover .x{color:var(--crit)}
+.chip .r{
+  font-family:var(--font-mono);font-size:9.5px;font-variant-numeric:tabular-nums;
+  color:var(--ink-3);background:var(--surface-3);border-radius:999px;
+  min-width:20px;text-align:center;padding:1px 4px;
+}
+.chip.top{background:var(--accent-soft);border-color:var(--accent)}
+.chip.top .r{background:var(--accent);color:var(--on-accent)}
+.chip.custom{border-style:dashed}
+.chip .x{color:var(--ink-3);font-family:var(--font-mono);font-size:12px;padding-right:5px}
+
+.divider{
+  display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 2px;
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+}
+.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.kw-out{padding:0 16px 16px}
+.kw-out textarea{font-family:var(--font-mono);font-size:12.5px;line-height:1.7;min-height:92px}
+
+.empty{padding:34px 16px;text-align:center;color:var(--ink-3);font-size:13.5px}
+
+/* ---------- notes ---------- */
+.notes{display:flex;flex-direction:column;gap:7px;padding:14px 16px}
+.note{
+  display:flex;gap:9px;font-size:13px;line-height:1.5;border-radius:var(--r);
+  padding:8px 11px;border:1px solid transparent;
+}
+.note .k{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding-top:3px;flex:0 0 auto}
+.note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent);color:var(--ok)}
+.note.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 32%,transparent);color:var(--warn)}
+.note.crit{background:var(--crit-soft);border-color:color-mix(in srgb,var(--crit) 32%,transparent);color:var(--crit)}
+.note b{color:inherit}
+
+/* ---------- export ---------- */
+.exp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px}
+@media (max-width:560px){.exp{grid-template-columns:minmax(0,1fr)}}
+.exp>*{min-width:0}
+.exp .full{grid-column:1/-1}
+.csvout{
+  font-family:var(--font-mono);font-size:11.5px;white-space:pre;overflow-x:auto;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);
+  padding:10px 12px;color:var(--ink-2);
+}
+
+.stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+.stack>*{min-width:0}
+
+/* ---------- images ---------- */
+.imgs{margin-top:22px}
+.drop{
+  display:block;margin:16px;border:1.5px dashed var(--line-strong);border-radius:10px;
+  padding:20px 18px;text-align:center;color:var(--ink-2);cursor:pointer;
+  background:var(--surface-2);transition:border-color .12s,background .12s,color .12s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.drop b{display:block;font-size:14.5px;color:var(--ink);margin-bottom:3px;font-weight:600}
+.drop:hover b,.drop.over b{color:var(--accent-ink)}
+.drop small{font-size:12.5px;color:var(--ink-3)}
+.drop input{display:none}
+
+.strip{display:flex;gap:10px;overflow-x:auto;padding:0 16px 14px}
+.thumb{
+  position:relative;flex:0 0 auto;width:106px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface-2);padding:6px;cursor:pointer;text-align:left;
+}
+.thumb:hover{border-color:var(--line-strong)}
+.thumb.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.thumb .ph{width:100%;aspect-ratio:1;border-radius:5px;background:var(--surface-3);object-fit:cover;display:block}
+.thumb .ph.none{
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:4px;
+  font-family:var(--font-mono);font-size:9px;line-height:1.4;color:var(--ink-3);
+}
+.thumb .nm{
+  display:block;font-family:var(--font-mono);font-size:9.5px;color:var(--ink-2);margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.thumb .st{position:absolute;top:11px;right:11px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px var(--surface-2)}
+.thumb .st.done{background:var(--ok)}
+.thumb .st.todo{background:var(--warn)}
+.thumb .del{
+  position:absolute;top:9px;left:9px;width:20px;height:20px;border-radius:50%;border:0;
+  background:rgba(10,12,16,.62);color:#fff;font-size:12px;line-height:1;cursor:pointer;
+  opacity:0;transition:opacity .12s;padding:0;
+}
+.thumb:hover .del,.thumb .del:focus-visible{opacity:1}
+.thumb .del:hover{background:var(--crit)}
+
+.auto{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px;align-items:center}
+.auto .lbl{
+  width:100%;font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-3);margin-bottom:1px;
+}
+.atag{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);
+  background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;
+  padding:3px 11px;font-size:12.5px;cursor:pointer;line-height:1.7;
+}
+.atag.off{border-color:var(--line);background:var(--surface-2);color:var(--ink-3);text-decoration:line-through}
+.sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(128,128,128,.45);flex:0 0 auto}
+.meta{
+  padding:0 16px 16px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
+  display:flex;gap:16px;flex-wrap:wrap;
+}
+.meta b{color:var(--ink-2);font-weight:500}
+
+.foot{
+  margin-top:26px;padding-top:16px;border-top:1px solid var(--line);
+  color:var(--ink-3);font-size:12.5px;display:flex;gap:18px;flex-wrap:wrap;
+}
+.foot code{font-family:var(--font-mono);font-size:11.5px;background:var(--surface-2);padding:1px 5px;border-radius:3px;border:1px solid var(--line)}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);
+  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;
+  font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.18s;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="eyebrow">Adobe Stock · Metadata Helper</div>
+      <h1>Stock Tagger <span>/ ตัวช่วยคิด Title &amp; Keyword</span></h1>
+      <p class="sub">ลากภาพเข้ามาทีละหลายรูป ระบบอ่านสี แนวภาพ ความสว่าง และพื้นที่ว่างสำหรับวางข้อความจากตัวภาพเอง แล้วคุณพิมพ์แค่ว่าในภาพคืออะไร จะได้ Title หลายแบบ คีย์เวิร์ดเรียงตามน้ำหนัก และ Category พร้อมส่งออก CSV — พิมพ์ไทยได้ ทำงานในเครื่องล้วน ภาพไม่ถูกส่งออกไปไหน</p>
+    </div>
+    <div class="meters">
+      <div class="meter" id="mTitle"><b>0</b><small>Title / 200</small></div>
+      <div class="meter" id="mKw"><b>0</b><small>Keywords / 50</small></div>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">โหมด</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ IMAGES ============ -->
+<section class="panel imgs">
+  <div class="panel-hd">
+    <h2>ภาพของคุณ</h2>
+    <span class="tag" id="imgTag">ยังไม่มีภาพ</span>
+    <button class="theme-btn" type="button" id="newBtn">เริ่มชุดใหม่</button>
+  </div>
+  <label class="drop" id="drop">
+    <b>ลากภาพมาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</b>
+    <small>เลือกได้หลายภาพพร้อมกัน · ภาพไม่ถูกอัปโหลดไปไหน อ่านในเครื่องอย่างเดียว</small>
+    <input type="file" id="file" accept="image/*" multiple>
+  </label>
+  <div class="strip" id="strip"></div>
+  <div class="auto" id="auto"></div>
+  <div class="meta" id="meta"></div>
+</section>
+
+<div class="grid">
+
+  <!-- ============ INPUT ============ -->
+  <form class="panel" id="form" autocomplete="off">
+    <div class="panel-hd"><h2>รายละเอียดภาพ</h2><span class="tag" id="editingTag">Input</span></div>
+    <div class="panel-bd">
+      <div class="fields">
+
+        <div class="f">
+          <label for="subject">Subject <i>สิ่งที่เห็นในภาพ</i><b>จำเป็น</b></label>
+          <input type="text" id="subject" placeholder="เช่น ผู้หญิง กาแฟ / young woman, coffee cup">
+          <div class="picks" data-for="subject">
+            <button class="pick" type="button">ผู้หญิง</button>
+            <button class="pick" type="button">ผู้ชาย</button>
+            <button class="pick" type="button">ครอบครัว</button>
+            <button class="pick" type="button">นักธุรกิจ</button>
+            <button class="pick" type="button">อาหาร</button>
+            <button class="pick" type="button">แมว</button>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="action">Action <i>กำลังทำอะไร</i></label>
+          <input type="text" id="action" placeholder="เช่น ยิ้ม ดื่มกาแฟ / smiling, drinking coffee">
+          <div class="picks" data-for="action">
+            <button class="pick" type="button">ยิ้ม</button>
+            <button class="pick" type="button">ทำงาน</button>
+            <button class="pick" type="button">ประชุม</button>
+            <button class="pick" type="button">ออกกำลังกาย</button>
+            <button class="pick" type="button">ทำอาหาร</button>
+            <button class="pick" type="button">ท่องเที่ยว</button>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="place">Setting <i>สถานที่ / ฉากหลัง</i></label>
+          <input type="text" id="place" placeholder="เช่น ร้านกาแฟ / modern office">
+          <div class="picks" data-for="place">
+            <button class="pick" type="button">ร้านกาแฟ</button>
+            <button class="pick" type="button">สำนักงาน</button>
+            <button class="pick" type="button">บ้าน</button>
+            <button class="pick" type="button">ชายหาด</button>
+            <button class="pick" type="button">สวนสาธารณะ</button>
+            <button class="pick" type="button">ห้องครัว</button>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="concept">Concept <i>ธีม / สิ่งที่ภาพสื่อ</i></label>
+          <input type="text" id="concept" placeholder="เช่น ธุรกิจ สุขภาพ / lifestyle, teamwork">
+          <div class="picks" data-for="concept">
+            <button class="pick" type="button">ธุรกิจ</button>
+            <button class="pick" type="button">สุขภาพ</button>
+            <button class="pick" type="button">เทคโนโลยี</button>
+            <button class="pick" type="button">การศึกษา</button>
+            <button class="pick" type="button">ท่องเที่ยว</button>
+            <button class="pick" type="button">ยั่งยืน</button>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="f">
+            <label for="mood">Mood <i>อารมณ์</i></label>
+            <input type="text" id="mood" placeholder="เช่น อบอุ่น สดใส">
+            <div class="picks" data-for="mood">
+              <button class="pick" type="button">มีความสุข</button>
+              <button class="pick" type="button">ผ่อนคลาย</button>
+              <button class="pick" type="button">หรูหรา</button>
+              <button class="pick" type="button">ทันสมัย</button>
+            </div>
+          </div>
+          <div class="f">
+            <label for="color">Color <i>โทนสี</i></label>
+            <input type="text" id="color" placeholder="เช่น สีขาว พาสเทล">
+            <div class="picks" data-for="color">
+              <button class="pick" type="button">สีขาว</button>
+              <button class="pick" type="button">พาสเทล</button>
+              <button class="pick" type="button">สีเขียว</button>
+              <button class="pick" type="button">สีดำ</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="style">Style <i>ประเภทงาน / เทคนิค</i></label>
+          <input type="text" id="style" placeholder="เช่น ภาพถ่าย เวกเตอร์ สามมิติ">
+          <div class="picks" data-for="style">
+            <button class="pick" type="button">ภาพถ่าย</button>
+            <button class="pick" type="button">ภาพประกอบ</button>
+            <button class="pick" type="button">เวกเตอร์</button>
+            <button class="pick" type="button">สามมิติ</button>
+            <button class="pick" type="button">สีน้ำ</button>
+            <button class="pick" type="button">ไอโซเมตริก</button>
+          </div>
+        </div>
+
+        <div class="f">
+          <label for="comp">Composition <i>มุมภาพ / การจัดวาง</i></label>
+          <input type="text" id="comp" placeholder="เช่น พื้นที่ว่าง มุมสูง โคลสอัพ">
+          <div class="picks" data-for="comp">
+            <button class="pick" type="button">พื้นที่ว่าง</button>
+            <button class="pick" type="button">มุมสูง</button>
+            <button class="pick" type="button">โคลสอัพ</button>
+            <button class="pick" type="button">แยกพื้นหลัง</button>
+            <button class="pick" type="button">มินิมอล</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="genBtn">สร้างใหม่</button>
+        <button class="btn" type="button" id="allBtn">ใช้ค่านี้กับทุกภาพ</button>
+        <button class="btn btn-ghost" type="button" id="demoBtn">ตัวอย่าง</button>
+        <button class="btn btn-ghost" type="button" id="clearBtn">ล้างช่องกรอก</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- ============ OUTPUT ============ -->
+  <div class="stack">
+
+    <section class="panel">
+      <div class="panel-hd"><h2>Title</h2><span class="tag" id="titleTag">เลือกแบบที่ชอบ แล้วแก้ได้</span></div>
+      <div class="panel-bd">
+        <div class="titles" id="titles"></div>
+        <div class="final">
+          <div class="final-hd">
+            <span>Title ที่จะใช้</span>
+            <span class="cnt" id="titleCount">0 / 200</span>
+          </div>
+          <textarea id="finalTitle" placeholder="เลือกจากด้านบน หรือพิมพ์เอง"></textarea>
+          <div class="actions" style="margin-top:10px;padding-top:0;border:0">
+            <button class="btn" type="button" data-copy="title">คัดลอก Title</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="kw-bar">
+        <span class="lbl">Keywords — คลิกที่คำเพื่อลบออก</span>
+        <div class="kw-add">
+          <input type="text" id="kwInput" placeholder="เพิ่มคำเอง แล้วกด Enter">
+          <button class="btn" type="button" id="kwAdd">เพิ่ม</button>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="kw-out">
+        <textarea id="kwOut" readonly></textarea>
+        <div class="actions" style="margin-top:10px;padding-top:0;border:0">
+          <button class="btn" type="button" data-copy="kw">คัดลอกคีย์เวิร์ด</button>
+          <button class="btn btn-ghost" type="button" id="kwReset">คืนคำที่ลบไป</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd"><h2>ตรวจก่อนอัปโหลด</h2><span class="tag">Checks</span></div>
+      <div class="notes" id="notes"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-hd"><h2>ส่งออก CSV</h2><span class="tag" id="csvTag">Bulk upload</span></div>
+      <div class="exp">
+        <div class="f">
+          <label for="fname">Filename <i>ของภาพที่เลือก</i></label>
+          <input type="text" id="fname" placeholder="DSC_0421.jpg">
+        </div>
+        <div class="f">
+          <label for="cat">Category <i id="catHint"></i></label>
+          <select id="cat"></select>
+        </div>
+        <div class="full">
+          <div class="csvout" id="csvPreview"></div>
+        </div>
+        <div class="full actions" style="margin:0;padding:0;border:0">
+          <button class="btn" type="button" id="csvCopy">คัดลอก CSV</button>
+          <button class="btn btn-ghost" type="button" id="csvDl">ดาวน์โหลด .csv</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="foot">
+  <span>Title สูงสุด <code>200</code> ตัวอักษร · Keyword สูงสุด <code>50</code> คำ · 10 คำแรกมีน้ำหนักต่อการค้นหามากที่สุด</span>
+  <span>ข้อมูลถูกเก็บไว้ใน browser ของคุณเท่านั้น</span>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. พจนานุกรม ไทย → อังกฤษ (ศัพท์สต็อกที่ใช้บ่อย)
+   ============================================================ */
+const TH = {
+  // people
+  "ผู้หญิง":"woman","ผู้ชาย":"man","เด็กผู้หญิง":"girl","เด็กผู้ชาย":"boy","เด็ก":"child","ทารก":"baby",
+  "วัยรุ่น":"teenager","ผู้สูงอายุ":"senior","คนแก่":"elderly","ครอบครัว":"family","คุณแม่":"mother",
+  "คุณพ่อ":"father","แม่":"mother","พ่อ":"father","เพื่อน":"friends","คู่รัก":"couple","นักเรียน":"student",
+  "นักศึกษา":"college student","ครู":"teacher","อาจารย์":"teacher","หมอ":"doctor","แพทย์":"doctor",
+  "พยาบาล":"nurse","นักธุรกิจหญิง":"businesswoman","นักธุรกิจ":"businessman","พนักงาน":"employee",
+  "ลูกค้า":"customer","เชฟ":"chef","ชาวนา":"farmer","เกษตรกร":"farmer","ช่างภาพ":"photographer",
+  "นักท่องเที่ยว":"tourist","ทีมงาน":"team","กลุ่มคน":"group of people","คน":"people","ผู้คน":"people",
+  "นางแบบ":"model","นักกีฬา":"athlete","วิศวกร":"engineer","โปรแกรมเมอร์":"programmer",
+  // actions
+  "ยิ้ม":"smiling","หัวเราะ":"laughing","วิ่ง":"running","เดิน":"walking","นั่ง":"sitting","ยืน":"standing",
+  "นอน":"lying down","กิน":"eating","ทาน":"eating","ดื่ม":"drinking","ทำงาน":"working","ประชุม":"meeting",
+  "เรียน":"studying","อ่านหนังสือ":"reading","เขียน":"writing","ทำอาหาร":"cooking","ออกกำลังกาย":"exercising",
+  "เล่น":"playing","ช้อปปิ้ง":"shopping","ซื้อของ":"shopping","ถ่ายรูป":"taking photo",
+  "คุยโทรศัพท์":"talking on phone","ใช้คอมพิวเตอร์":"using laptop","พักผ่อน":"relaxing",
+  "ท่องเที่ยว":"traveling","เที่ยว":"traveling","ขับรถ":"driving","ปลูกต้นไม้":"planting","คิด":"thinking",
+  "จับมือ":"shaking hands","นำเสนอ":"presenting","สอน":"teaching","ดูแล":"caring","ทักทาย":"greeting",
+  // places
+  "ห้องนั่งเล่น":"living room","ห้องครัว":"kitchen","ห้องนอน":"bedroom","ห้องน้ำ":"bathroom","ห้องเรียน":"classroom",
+  "ห้องประชุม":"meeting room","บ้าน":"home","สำนักงาน":"office","ออฟฟิศ":"office","ร้านกาแฟ":"cafe",
+  "ร้านอาหาร":"restaurant","โรงเรียน":"school","มหาวิทยาลัย":"university","โรงพยาบาล":"hospital",
+  "สวนสาธารณะ":"park","สวน":"garden","ชายหาด":"beach","ทะเล":"sea","ภูเขา":"mountain","ป่า":"forest",
+  "เมือง":"city","ถนน":"street","ตลาด":"market","ห้างสรรพสินค้า":"shopping mall","สนามบิน":"airport",
+  "โรงแรม":"hotel","ยิม":"gym","ฟิตเนส":"gym","วัด":"temple","ทุ่งนา":"rice field","ชนบท":"countryside",
+  "โรงงาน":"factory","ธนาคาร":"bank","สตูดิโอ":"studio","ระเบียง":"balcony",
+  // food & drink
+  "อาหารเช้า":"breakfast","อาหารกลางวัน":"lunch","อาหารเย็น":"dinner","อาหารไทย":"thai food","อาหาร":"food",
+  "กาแฟ":"coffee","ชา":"tea","น้ำผลไม้":"juice","น้ำ":"water","ขนมปัง":"bread","ขนม":"dessert","เค้ก":"cake",
+  "ผลไม้":"fruit","ผัก":"vegetable","ข้าว":"rice","เนื้อ":"meat","ไก่":"chicken","ปลา":"fish","สลัด":"salad",
+  "ก๋วยเตี๋ยว":"noodles","เบียร์":"beer","ไวน์":"wine","ไอศกรีม":"ice cream","พิซซ่า":"pizza","ซุป":"soup",
+  // objects
+  "คอมพิวเตอร์":"computer","โน้ตบุ๊ก":"laptop","แล็ปท็อป":"laptop","มือถือ":"smartphone","สมาร์ทโฟน":"smartphone",
+  "โทรศัพท์":"phone","กล้อง":"camera","หนังสือ":"book","ปากกา":"pen","กระเป๋า":"bag","รถยนต์":"car","รถ":"car",
+  "จักรยาน":"bicycle","ต้นไม้":"tree","ดอกไม้":"flower","ใบไม้":"leaf","สัตว์เลี้ยง":"pet","แมว":"cat",
+  "สุนัข":"dog","หมา":"dog","นก":"bird","เงิน":"money","เหรียญ":"coin","บัตรเครดิต":"credit card",
+  "กราฟ":"chart","โต๊ะทำงาน":"desk","โต๊ะ":"table","เก้าอี้":"chair","หน้าต่าง":"window","ประตู":"door",
+  "แว่นตา":"glasses","นาฬิกา":"clock","กระดาษ":"paper","กล่อง":"box","หุ่นยนต์":"robot",
+  // concepts
+  "ธุรกิจ":"business","การตลาด":"marketing","การเงิน":"finance","การลงทุน":"investment","เทคโนโลยี":"technology",
+  "สุขภาพ":"health","ความงาม":"beauty","การศึกษา":"education","สิ่งแวดล้อม":"environment","ธรรมชาติ":"nature",
+  "กีฬา":"sport","ดนตรี":"music","ศิลปะ":"art","แฟชั่น":"fashion","ความรัก":"love","ความสุข":"happiness",
+  "ความสำเร็จ":"success","ทีมเวิร์ค":"teamwork","การทำงานเป็นทีม":"teamwork","ความคิดสร้างสรรค์":"creativity",
+  "นวัตกรรม":"innovation","ปัญญาประดิษฐ์":"artificial intelligence","เอไอ":"artificial intelligence",
+  "ออนไลน์":"online","ดิจิทัล":"digital","ยั่งยืน":"sustainable","พลังงานสะอาด":"clean energy","พลังงาน":"energy",
+  "ไลฟ์สไตล์":"lifestyle","วิถีชีวิต":"lifestyle","การสื่อสาร":"communication","อนาคต":"future",
+  "รักษ์โลก":"eco friendly","รีไซเคิล":"recycle","ประกันภัย":"insurance","อสังหาริมทรัพย์":"real estate",
+  // mood
+  "มีความสุข":"happy","สนุก":"fun","สงบ":"calm","ผ่อนคลาย":"relaxed","อบอุ่น":"warm","เศร้า":"sad",
+  "เครียด":"stressed","ตื่นเต้น":"excited","มั่นใจ":"confident","โรแมนติก":"romantic","หรูหรา":"luxury",
+  "เรียบง่าย":"minimal","ทันสมัย":"modern","วินเทจ":"vintage","สดใส":"bright","มืด":"dark","สบาย":"comfortable",
+  // colors
+  "สีขาว":"white","สีดำ":"black","สีแดง":"red","สีน้ำเงิน":"blue","สีฟ้า":"light blue","สีเขียว":"green",
+  "สีเหลือง":"yellow","สีชมพู":"pink","สีส้ม":"orange","สีม่วง":"purple","สีเทา":"grey","สีน้ำตาล":"brown",
+  "สีทอง":"gold","สีเงิน":"silver","พาสเทล":"pastel","สีสันสดใส":"colorful",
+  // season / occasion
+  "ฤดูร้อน":"summer","ฤดูหนาว":"winter","ฤดูฝน":"rainy season","ฤดูใบไม้ผลิ":"spring","ฤดูใบไม้ร่วง":"autumn",
+  "คริสต์มาส":"christmas","ปีใหม่":"new year","สงกรานต์":"songkran","ลอยกระทง":"loy krathong",
+  "วาเลนไทน์":"valentine","ฮาโลวีน":"halloween","วันเกิด":"birthday","งานแต่งงาน":"wedding","เทศกาล":"festival",
+  // composition
+  "พื้นที่ว่าง":"copy space","ที่ว่าง":"copy space","มุมสูง":"top view","มุมมองจากด้านบน":"top view",
+  "โคลสอัพ":"close up","ระยะใกล้":"close up","พื้นหลัง":"background","แยกพื้นหลัง":"isolated",
+  "ภาพเหมือน":"portrait","แนวนอน":"horizontal","แนวตั้ง":"vertical","เต็มตัว":"full length","มินิมอล":"minimal",
+  "มุมกว้าง":"wide shot","แสงธรรมชาติ":"natural light",
+  // style
+  "ภาพถ่าย":"photo","ภาพประกอบ":"illustration","เวกเตอร์":"vector","สามมิติ":"3d render","3มิติ":"3d render",
+  "การ์ตูน":"cartoon","สีน้ำ":"watercolor","วาดมือ":"hand drawn","แฟลต":"flat design","ไอโซเมตริก":"isometric",
+  "ไอคอน":"icon","แพทเทิร์น":"pattern","ลายต่อเนื่อง":"seamless pattern","พื้นผิว":"texture","เทมเพลต":"template",
+  "อินโฟกราฟิก":"infographic","โลโก้":"logo"
+};
+const TH_KEYS = Object.keys(TH).sort((a,b)=>b.length-a.length);
+
+/* ============================================================
+   2. คำที่ขยายออกไปจากคำหลัก (semantic expansion)
+   ============================================================ */
+const EX = {
+  // food & drink
+  coffee:["cafe","espresso","latte","cup","drink","beverage","morning","barista"],
+  tea:["drink","beverage","cup","herbal","relax"],
+  food:["meal","cuisine","dish","eating","delicious","gourmet"],
+  restaurant:["dining","menu","table","chef","food","service"],
+  cafe:["coffee shop","interior","table","relax","lifestyle"],
+  breakfast:["morning","meal","table","healthy"],
+  dessert:["sweet","bakery","sugar","treat"],
+  cake:["bakery","sweet","dessert","celebration"],
+  fruit:["fresh","healthy","vitamin","organic","diet"],
+  vegetable:["fresh","healthy","organic","vegan","green","diet"],
+  salad:["healthy","fresh","diet","vegetarian","bowl"],
+  rice:["grain","asian food","meal","cooking"],
+  noodles:["asian food","street food","bowl","meal"],
+  "thai food":["asian food","cuisine","spicy","street food","thailand"],
+  cooking:["kitchen","chef","preparing","homemade","recipe"],
+  kitchen:["home","cooking","interior","counter","utensil"],
+  wine:["glass","drink","alcohol","celebration"],
+  // people
+  woman:["female","lady","person","adult","young woman","portrait"],
+  man:["male","person","adult","young man","portrait"],
+  child:["kid","childhood","young","little","innocence"],
+  baby:["infant","newborn","childhood","parenting","cute"],
+  girl:["female","child","young","kid"],
+  boy:["male","child","young","kid"],
+  teenager:["youth","teen","young adult","generation z"],
+  senior:["elderly","old age","retirement","mature","grandparent"],
+  elderly:["senior","old age","retirement","mature","grandparent"],
+  family:["parents","together","home","love","relationship","bonding"],
+  couple:["relationship","love","together","romantic","two people"],
+  friends:["friendship","together","group","social","fun"],
+  people:["person","human","group","lifestyle"],
+  student:["study","education","school","learning","young"],
+  teacher:["education","classroom","teaching","learning","school"],
+  doctor:["medical","healthcare","hospital","clinic","medicine"],
+  nurse:["medical","healthcare","hospital","care"],
+  businessman:["business","professional","corporate","manager","suit"],
+  businesswoman:["business","professional","corporate","manager"],
+  employee:["worker","staff","office","job","workplace"],
+  chef:["cooking","kitchen","restaurant","culinary"],
+  farmer:["agriculture","farming","field","rural","harvest"],
+  team:["teamwork","group","collaboration","together","colleagues"],
+  // actions
+  smiling:["smile","happy","cheerful","positive","joy"],
+  laughing:["laugh","happy","fun","joy","cheerful"],
+  running:["run","exercise","fitness","jogging","active","sport"],
+  walking:["walk","stroll","outdoor","active"],
+  sitting:["sit","relax","pose"],
+  eating:["eat","meal","food","dining","hungry"],
+  drinking:["drink","beverage","sip","thirsty"],
+  working:["work","job","professional","career","productivity","busy"],
+  meeting:["discussion","team","conference","business","collaboration","presentation"],
+  studying:["study","learning","education","homework","concentration"],
+  reading:["read","book","learning","literature","relax"],
+  writing:["write","note","pen","paper","journal"],
+  exercising:["exercise","fitness","workout","training","healthy","gym"],
+  playing:["play","fun","game","activity","enjoy"],
+  shopping:["shop","retail","consumer","buy","store","sale"],
+  relaxing:["relax","rest","calm","leisure","comfort"],
+  traveling:["travel","trip","journey","vacation","tourism","adventure"],
+  driving:["drive","car","road","transport","journey"],
+  thinking:["think","idea","thoughtful","planning","concentration"],
+  "shaking hands":["handshake","agreement","deal","partnership","greeting"],
+  // places
+  home:["house","indoor","living","domestic","cozy","apartment"],
+  office:["workplace","desk","corporate","business","indoor","work"],
+  school:["education","classroom","student","learning"],
+  hospital:["medical","healthcare","clinic","doctor"],
+  garden:["plant","green","outdoor","nature","flower"],
+  park:["outdoor","green","nature","city","leisure"],
+  beach:["sea","ocean","sand","summer","vacation","tropical","coast"],
+  sea:["ocean","water","wave","blue","coast"],
+  mountain:["hill","landscape","nature","peak","hiking","scenery"],
+  forest:["tree","nature","green","woods","wild"],
+  city:["urban","building","street","downtown","skyline"],
+  street:["road","urban","city","outdoor"],
+  market:["vendor","local","fresh","shopping","stall"],
+  hotel:["accommodation","room","travel","hospitality","luxury"],
+  airport:["travel","flight","terminal","departure","journey"],
+  gym:["fitness","workout","exercise","training","equipment"],
+  temple:["religion","culture","architecture","buddhism","traditional"],
+  countryside:["rural","field","nature","village","landscape"],
+  factory:["industry","manufacturing","production","worker","machine"],
+  // objects
+  laptop:["computer","notebook","technology","screen","digital","remote work"],
+  computer:["technology","screen","digital","desktop","device"],
+  smartphone:["mobile phone","phone","device","technology","app","screen"],
+  camera:["photography","lens","photographer","equipment"],
+  book:["reading","literature","education","knowledge","page"],
+  car:["vehicle","transport","automobile","drive","road"],
+  bicycle:["bike","cycling","transport","eco friendly","ride"],
+  tree:["plant","nature","green","leaf","forest"],
+  flower:["bloom","plant","petal","nature","floral","spring"],
+  pet:["animal","cute","domestic","companion"],
+  cat:["kitten","pet","animal","cute","feline"],
+  dog:["puppy","pet","animal","cute","canine"],
+  bird:["animal","wildlife","wing","nature"],
+  money:["finance","cash","currency","banknote","payment","wealth"],
+  "credit card":["payment","finance","banking","cashless","shopping"],
+  chart:["graph","data","analytics","statistics","growth","report"],
+  robot:["technology","automation","artificial intelligence","future","machine"],
+  // concepts
+  business:["corporate","professional","company","work","career","office","strategy","success"],
+  marketing:["advertising","promotion","strategy","branding","campaign"],
+  finance:["financial","money","investment","banking","economy","accounting"],
+  investment:["finance","growth","profit","saving","wealth","stock market"],
+  technology:["digital","innovation","tech","future","network","electronic"],
+  "artificial intelligence":["ai","machine learning","technology","automation","future","data"],
+  health:["healthy","wellness","medical","care","lifestyle","wellbeing"],
+  beauty:["skincare","cosmetic","spa","care","fashion"],
+  education:["learning","study","school","knowledge","student","academic"],
+  environment:["nature","ecology","green","sustainability","earth","conservation"],
+  nature:["natural","outdoor","green","landscape","environment"],
+  travel:["tourism","vacation","trip","journey","destination","holiday","adventure"],
+  sport:["fitness","athlete","training","competition","active","exercise"],
+  music:["sound","instrument","melody","audio","entertainment"],
+  art:["creative","artistic","design","painting","culture"],
+  fashion:["style","clothing","model","trendy","outfit"],
+  love:["romantic","heart","relationship","affection","valentine"],
+  happiness:["happy","joy","positive","smile","cheerful","wellbeing"],
+  success:["achievement","winner","goal","growth","ambition","victory"],
+  teamwork:["team","collaboration","together","partnership","group","cooperation"],
+  creativity:["creative","idea","imagination","innovation","inspiration"],
+  innovation:["idea","technology","development","future","creative","new"],
+  online:["internet","digital","web","network","connection"],
+  digital:["technology","online","electronic","modern","virtual"],
+  sustainable:["sustainability","eco friendly","green","environment","renewable","ecology"],
+  "clean energy":["renewable energy","solar","green energy","environment","sustainability"],
+  energy:["power","electricity","renewable","resource"],
+  lifestyle:["daily life","modern life","people","leisure","everyday life"],
+  communication:["connect","talk","network","message","conversation"],
+  // mood
+  happy:["joy","positive","cheerful","smile","fun"],
+  relaxed:["relax","calm","peaceful","serene","comfort","tranquil"],
+  calm:["peaceful","serene","quiet","tranquil","relax"],
+  warm:["cozy","comfort","soft light","warm tone"],
+  luxury:["elegant","premium","expensive","sophisticated","luxurious"],
+  modern:["contemporary","trendy","stylish","new"],
+  vintage:["retro","old fashioned","nostalgia","classic"],
+  bright:["light","sunny","vivid","airy"],
+  dark:["moody","shadow","dramatic","low key"],
+  confident:["confidence","success","professional","strong"],
+  romantic:["love","romance","couple","valentine","affection"],
+  // composition
+  "copy space":["text space","blank space","banner","background","template","advertising"],
+  "top view":["flat lay","overhead","above","table top","directly above"],
+  "close up":["closeup","macro","detail","selective focus"],
+  isolated:["white background","cut out","clipping path","object","studio shot"],
+  portrait:["headshot","face","looking at camera","expression"],
+  minimal:["simple","clean","minimalist","modern","uncluttered"],
+  background:["backdrop","wallpaper","design","abstract"],
+  "natural light":["daylight","sunlight","soft light","window light"],
+  // style
+  photo:["photography","realistic"],
+  illustration:["drawing","artwork","graphic","art","illustrated"],
+  vector:["illustration","graphic","flat","design","clipart","editable"],
+  "3d render":["3d","render","cgi","three dimensional","digital art"],
+  cartoon:["character","cute","comic","fun","illustration"],
+  watercolor:["painting","artistic","hand painted","texture","brush"],
+  "hand drawn":["sketch","doodle","artistic","line art","drawing"],
+  "flat design":["vector","minimal","graphic","modern","flat"],
+  isometric:["3d","vector","infographic","perspective","diagram"],
+  icon:["symbol","sign","pictogram","set","interface"],
+  "seamless pattern":["pattern","seamless","repeat","background","wallpaper","textile"],
+  pattern:["seamless","repeat","background","texture","decorative"],
+  texture:["surface","background","material","detail","rough"],
+  infographic:["information","data","diagram","presentation","chart"],
+  template:["layout","design","mockup","editable","banner"],
+  // season / occasion
+  summer:["hot","sunny","holiday","vacation","seasonal"],
+  winter:["cold","snow","seasonal","cozy"],
+  christmas:["holiday","celebration","festive","december","decoration","gift"],
+  "new year":["celebration","holiday","festive","party","countdown"],
+  songkran:["thailand","festival","water","tradition","april","culture"],
+  wedding:["marriage","bride","groom","celebration","love","ceremony"],
+  birthday:["celebration","party","cake","gift","festive"]
+};
+
+const STOP = new Set(["a","an","the","of","in","on","at","with","and","or","for","to","is","are","be",
+  "by","from","into","that","this","it","its","as","was","were","some","very","near","และ","ที่","ใน","กับ"]);
+
+/* วลีที่ต้องอยู่เป็นก้อน ห้ามแตกเป็นคำเดี่ยว */
+const NOSPLIT = new Set([
+  ...Object.keys(EX).filter(k=>k.includes(" ")),
+  "using laptop","taking photo","talking on phone","lying down","group of people",
+  "college student","rice field","shopping mall","ice cream","mobile phone","living room",
+  "meeting room","coffee shop","stock photo","full length","wide shot","light blue"
+]);
+/* เศษคำที่ไม่มีความหมายเมื่ออยู่ลำพัง */
+const FRAGMENT = new Set(["using","copy","space","top","view","close","up","taking","talking",
+  "lying","down","shaking","tone","mood","full","length","wide","seamless","directly","looking",
+  "cut","out","three","dimensional","daily","everyday","old","states"]);
+
+const CATS = ["Animals","Buildings and Architecture","Business","Drinks","The Environment",
+  "States of Mind","Food","Graphic Resources","Hobbies and Leisure","Industry","Landscapes",
+  "Lifestyle","People","Plants and Flowers","Culture and Religion","Science","Social Issues",
+  "Sports","Technology","Transport","Travel"];
+
+/* ============================================================
+   3. แปล + แตกคำ
+   ============================================================ */
+const THAI_RE = /[฀-๿]+/g;
+
+function translate(raw){
+  let s = (raw||"").trim().toLowerCase();
+  if(!s) return {text:"", terms:[], unknown:[]};
+  for(const th of TH_KEYS){
+    if(s.indexOf(th) !== -1) s = s.split(th).join(", " + TH[th] + ", ");
+  }
+  const unknown = (s.match(THAI_RE)||[]).map(t=>t.trim()).filter(Boolean);
+  s = s.replace(THAI_RE," ")
+       .replace(/[^\p{L}\p{N}\s,.'/-]/gu," ")
+       .replace(/\s*,\s*/g,", ")
+       .replace(/(,\s*)+/g,", ")
+       .replace(/\s+/g," ")
+       .replace(/^[\s,]+|[\s,]+$/g,"");
+  const phrases = s.split(/\s*[,/;]\s*/).map(p=>p.trim()).filter(Boolean);
+  const terms = [];
+  for(const p of phrases){
+    const words = p.split(/\s+/).filter(w=>w && !STOP.has(w) && w.length>1);
+    if(!words.length) continue;
+    const phrase = words.join(" ");
+    if(words.length>1 && words.length<=3){
+      terms.push(phrase);
+      if(NOSPLIT.has(phrase)) continue;      // เก็บเป็นวลีเดียว ไม่แตกคำ
+    }
+    for(const w of words) if(!FRAGMENT.has(w)) terms.push(w);
+  }
+  return {text:phrases.join(", "), terms:[...new Set(terms)], unknown:[...new Set(unknown)]};
+}
+
+/* ============================================================
+   4. เครื่องมือสร้าง Title
+   ============================================================ */
+const PREPOSED = /^(in|at|on|near|inside|by|over|under|beside|behind)\b/;
+const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
+const clean = s => s.replace(/\s+/g," ").replace(/\s+([,.])/g,"$1").replace(/,\s*,/g,",").replace(/[\s,]+$/,"").trim();
+
+function firstPhrase(t){ return (t.text.split(", ")[0]||"").trim(); }
+function allPhrases(t){ return t.text ? t.text.split(", ").filter(Boolean) : []; }
+
+/* "ผู้หญิง, กาแฟ" → "woman with coffee" | "ยิ้ม, ทำงาน" → "smiling and working" */
+function joinWith(text, glue){
+  const p = text ? text.split(", ").filter(Boolean) : [];
+  if(p.length<2) return p[0]||"";
+  return p[0] + " " + glue + " " + p.slice(1).join(" and ");
+}
+
+function buildTitles(d){
+  const subj = joinWith(d.subject.text, "with");
+  if(!subj) return [];
+  const act   = joinWith(d.action.text, "and");
+  const place = firstPhrase(d.place) ? (PREPOSED.test(firstPhrase(d.place)) ? firstPhrase(d.place) : "in "+firstPhrase(d.place)) : "";
+  const con   = firstPhrase(d.concept);
+  const mood  = firstPhrase(d.mood);
+  const col   = firstPhrase(d.color);
+  const sty   = firstPhrase(d.style);
+  const comp  = allPhrases(d.comp);
+  const comp1 = comp[0]||"", comp2 = comp[1]||"";
+
+  const out = [];
+  const add = (kind,parts) => {
+    let s = clean(parts.filter(Boolean).join(" "));
+    if(!s) return;
+    s = cap(s).replace(/\s*\.\s*$/,"");
+    if(!out.some(o=>o.text.toLowerCase()===s.toLowerCase())) out.push({kind, text:s});
+  };
+
+  add("บรรยายตรงไปตรงมา", [subj, act, place, mood && ", "+mood+" mood", comp1 && ", "+comp1]);
+  if(con)  add("เน้นคอนเซ็ปต์",   [cap(con)+" concept,", subj, act, place, comp1 && ", "+comp1]);
+  const styNew = sty && !(subj+" "+act).includes(sty);   // อย่าพูดซ้ำถ้า subject มีคำนั้นอยู่แล้ว
+  if(styNew) add("เน้นเทคนิคงาน", [(/^[aeiou]/.test(sty)?"An ":"A ")+sty+" of", subj, act, place, col && ", "+col+" tone"]);
+  if(comp1) add("สำหรับงานโฆษณา", [subj, act, place, ", "+comp1, con && " for "+con, comp2 && ", "+comp2]);
+  add("สั้น กระชับ",      [subj, act || place]);
+  add("ครบทุกองค์ประกอบ", [mood && cap(mood), subj, act, place, col && ", "+col+" color tone", comp1 && ", "+comp1, sty && ", "+sty]);
+
+  return out;
+}
+
+/* ============================================================
+   5. เครื่องมือสร้าง Keyword
+   ============================================================ */
+const WEIGHT = {subject:100, action:88, place:76, concept:70, comp:58, style:52, mood:46, color:34};
+
+function buildKeywords(d){
+  const score = new Map();
+  const bump = (kw,v) => {
+    kw = kw.trim().toLowerCase();
+    if(!kw || kw.length<2 || STOP.has(kw)) return;
+    if(!score.has(kw) || score.get(kw) < v) score.set(kw, v);
+  };
+  for(const key of Object.keys(WEIGHT)){
+    const base = WEIGHT[key];
+    const terms = d[key].terms;
+    terms.forEach((t,i)=>{
+      bump(t, base - i*2);
+      const ex = EX[t];
+      if(ex) ex.forEach((e,j)=> bump(e, base - 16 - i - j));
+    });
+  }
+  return [...score.entries()].sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0])).map(e=>e[0]);
+}
+
+/* ============================================================
+   6. เดา Category จากคีย์เวิร์ด
+   ============================================================ */
+const CAT_HINTS = {
+  "Animals":"animal pet cat dog bird wildlife kitten puppy feline canine fish insect horse butterfly",
+  "Buildings and Architecture":"building architecture house interior city skyline apartment temple hotel window door construction room facade office building",
+  "Business":"business corporate office meeting professional manager employee teamwork finance marketing strategy success career handshake presentation businessman businesswoman investment",
+  "Drinks":"coffee tea drink beverage juice wine beer cocktail espresso latte cup barista smoothie",
+  "The Environment":"environment ecology sustainability eco friendly renewable recycle pollution climate conservation green energy solar clean energy earth",
+  "States of Mind":"happy sad stressed calm joy emotion confident lonely anxiety wellbeing mindfulness relax peaceful cheerful thoughtful",
+  "Food":"food meal cooking kitchen dish cuisine fruit vegetable bread cake dessert salad restaurant chef breakfast noodles rice thai food",
+  "Graphic Resources":"vector pattern seamless texture template icon illustration wallpaper mockup infographic flat design 3d render isometric clipart cartoon watercolor editable",
+  "Hobbies and Leisure":"hobby leisure craft gardening reading music game photography camping fishing painting knitting collection",
+  "Industry":"industry factory manufacturing machine worker construction engineering warehouse logistics production farming agriculture",
+  "Landscapes":"landscape mountain sunset sky field forest sea beach scenery horizon lake river cloud nature ocean sunrise",
+  "Lifestyle":"lifestyle home family daily life couple friends morning cozy modern life everyday life living apartment weekend",
+  "People":"people woman man person portrait child family group face smiling adult senior teenager baby girl boy student",
+  "Plants and Flowers":"plant flower leaf garden bloom tree floral botanical petal succulent green leaves",
+  "Culture and Religion":"culture religion temple tradition festival ceremony buddhism church ritual heritage songkran loy krathong monk prayer",
+  "Science":"science laboratory research experiment medical biology chemistry microscope scientist data analysis",
+  "Social Issues":"social poverty protest equality diversity homeless discrimination human rights awareness inclusion",
+  "Sports":"sport fitness exercise athlete running gym workout football yoga training competition cycling swimming",
+  "Technology":"technology digital computer laptop smartphone internet ai artificial intelligence data network software robot online screen device",
+  "Transport":"car vehicle transport road bicycle train airplane traffic driving bus motorcycle truck",
+  "Travel":"travel tourism vacation trip journey destination holiday tourist airport hotel adventure luggage backpack"
+};
+for(const c in CAT_HINTS) CAT_HINTS[c] = new Set(CAT_HINTS[c].split(" "));
+
+function suggestCat(kws){
+  let best = "", top = 0;
+  for(const c in CAT_HINTS){
+    let s = 0;
+    kws.forEach((k,i)=>{ if(CAT_HINTS[c].has(k)) s += Math.max(2, 22-i); });
+    if(s > top){ top = s; best = c; }
+  }
+  return top >= 20 ? best : "";
+}
+
+/* ============================================================
+   7. วิเคราะห์ภาพในเครื่อง (ไม่ส่งข้อมูลออกไปไหน)
+   ============================================================ */
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
+  if(!d) return {h:0, s:0, c:0, l};
+  const s = l>0.5 ? d/(2-mx-mn) : d/(mx+mn);
+  let h;
+  if(mx===r) h=((g-b)/d + (g<b?6:0));
+  else if(mx===g) h=((b-r)/d + 2);
+  else h=((r-g)/d + 4);
+  return {h:h/6, s, c:d, l};   // c = chroma — บอกความ "จัด" ของสีได้ตรงกว่า s ในโทนพาสเทล
+}
+
+function colorName(v){
+  const l = v.l, ch = v.c, H = v.h*360;
+  if(l>0.94 && ch<0.06) return "white";
+  if(l<0.07) return "black";
+  if(ch<0.07) return l>0.62 ? "light grey" : l>0.33 ? "grey" : "dark grey";
+  const warm = H<70 || H>=345;
+  if(warm && ch<0.24 && l>0.80) return "cream";
+  if(warm && ch<0.24 && l>0.55) return "beige";
+  let n;
+  if(H<14||H>=346) n = l<0.32 ? "dark red" : "red";
+  else if(H<38)  n = l<0.42 ? "brown" : "orange";
+  else if(H<52)  n = l<0.42 ? "brown" : "gold";
+  else if(H<66)  n = "yellow";
+  else if(H<150) n = l<0.28 ? "dark green" : "green";
+  else if(H<192) n = "teal";
+  else if(H<250) n = l<0.30 ? "navy" : "blue";
+  else if(H<292) n = "purple";
+  else           n = "pink";
+  if(l>0.78 && ch<0.32) n = "pastel " + n;
+  return n;
+}
+
+const hex = (r,g,b) => "#" + [r,g,b].map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+
+function analyzeBitmap(img){
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const a = {w:W, h:H, mp:(W*H)/1e6, ratio:W/H};
+  a.orient = a.ratio>2.2 ? "panoramic" : a.ratio>1.15 ? "horizontal" : a.ratio<0.87 ? "vertical" : "square";
+
+  const N = 64;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = N;
+  const ctx = cv.getContext("2d", {willReadFrequently:true});
+  ctx.drawImage(img, 0, 0, N, N);
+  let px;
+  try{ px = ctx.getImageData(0,0,N,N).data; }
+  catch(e){ return a; }                       // ภาพอ่านพิกเซลไม่ได้ ใช้แค่ข้อมูลขนาด
+
+  const bins = new Map();
+  const gray = new Float32Array(N*N);
+  let lum = 0, sat = 0, chroma = 0;
+  for(let i=0;i<N*N;i++){
+    const r=px[i*4], g=px[i*4+1], b=px[i*4+2];
+    const c = rgbToHsl(r,g,b);
+    lum += c.l; sat += c.s; chroma += c.c;
+    gray[i] = 0.299*r + 0.587*g + 0.114*b;
+    const nm = colorName(c);
+    const t = bins.get(nm) || (bins.set(nm,{n:0,r:0,g:0,b:0}), bins.get(nm));
+    t.n++; t.r+=r; t.g+=g; t.b+=b;
+  }
+  a.lum = lum/(N*N);
+  a.sat = sat/(N*N);
+  a.chroma = chroma/(N*N);
+  a.colors =[...bins.entries()].sort((x,y)=>y[1].n-x[1].n).slice(0,3)
+    .filter(e => e[1].n/(N*N) >= 0.12)
+    .map(e => ({name:e[0], pct:e[1].n/(N*N), hex:hex(e[1].r/e[1].n, e[1].g/e[1].n, e[1].b/e[1].n)}));
+
+  // แผนที่รายละเอียด — ใช้หาว่าตรงไหนโล่งพอจะวางข้อความ
+  const det = new Float32Array(N*N);
+  for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){
+    const i = y*N+x;
+    det[i] = Math.abs(gray[i]-gray[i-1]) + Math.abs(gray[i]-gray[i+1])
+           + Math.abs(gray[i]-gray[i-N]) + Math.abs(gray[i]-gray[i+N]);
+  }
+  const mean = (x0,y0,x1,y1)=>{ let s=0,n=0; for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ s+=det[y*N+x]; n++; } return n?s/n:0; };
+  const all = mean(1,1,N-1,N-1), t = Math.floor(N/3);
+  const band = {left:mean(1,1,t,N-1), right:mean(N-t,1,N-1,N-1), top:mean(1,1,N-1,t), bottom:mean(1,N-t,N-1,N-1)};
+  let side = "", low = Infinity;
+  for(const k in band) if(band[k] < low){ low = band[k]; side = k; }
+
+  a.detail  = all;
+  a.minimal = all < 4;
+  a.copyspace = a.minimal ? "all" : (all > 3 && low < all*0.40) ? side : null;
+  return a;
+}
+
+/* EXIF ขั้นต่ำจากไฟล์ JPEG: ยี่ห้อกล้อง รุ่น วันที่ถ่าย */
+function readExif(buf){
+  try{
+    const dv = new DataView(buf);
+    if(dv.getUint16(0) !== 0xFFD8) return null;
+    let off = 2;
+    while(off < dv.byteLength - 4){
+      if(dv.getUint8(off) !== 0xFF) return null;
+      const marker = dv.getUint8(off+1), size = dv.getUint16(off+2);
+      if(marker === 0xDA) return null;
+      if(marker === 0xE1 && dv.getUint32(off+4) === 0x45786966) return parseTiff(dv, off+10);
+      off += 2 + size;
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(dv, base){
+  const le = dv.getUint16(base) === 0x4949;
+  const u16 = o => dv.getUint16(o, le), u32 = o => dv.getUint32(o, le);
+  if(u16(base+2) !== 42) return null;
+  const SIZE = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+  const out = {};
+  const ifd = (at, tags) => {
+    if(at < base || at > dv.byteLength-2) return;
+    const n = u16(at);
+    for(let i=0;i<n;i++){
+      const e = at + 2 + i*12, tag = u16(e), type = u16(e+2), cnt = u32(e+4);
+      const name = tags[tag];
+      if(!name) continue;
+      let vo = e + 8;
+      if((SIZE[type]||1) * cnt > 4) vo = base + u32(e+8);
+      if(vo < 0 || vo >= dv.byteLength) continue;
+      if(type === 2){
+        let s = "";
+        for(let k=0;k<cnt-1 && vo+k<dv.byteLength;k++) s += String.fromCharCode(dv.getUint8(vo+k));
+        out[name] = s.replace(/\0/g,"").trim();
+      }
+      else if(type === 3) out[name] = u16(vo);
+      else if(type === 4) out[name] = u32(vo);
+    }
+  };
+  ifd(base + u32(base+4), {0x010F:"make", 0x0110:"model", 0x0112:"orient", 0x8769:"ptr"});
+  if(out.ptr) ifd(base + out.ptr, {0x9003:"date", 0x829A:"exposure", 0x8827:"iso"});
+  delete out.ptr;
+  return Object.keys(out).length ? out : null;
+}
+
+/* คุณสมบัติที่ตรวจได้ → ป้ายกำกับ + คีย์เวิร์ด */
+const ORIENT = {
+  horizontal:{th:"แนวนอน", kw:["horizontal","landscape orientation"]},
+  vertical:  {th:"แนวตั้ง", kw:["vertical","portrait orientation"]},
+  square:    {th:"จัตุรัส", kw:["square","square format"]},
+  panoramic: {th:"พาโนรามา", kw:["panoramic","wide","banner"]}
+};
+const CS_TH = {left:"พื้นที่ว่างด้านซ้าย", right:"พื้นที่ว่างด้านขวา", top:"พื้นที่ว่างด้านบน",
+               bottom:"พื้นที่ว่างด้านล่าง", all:"โล่งทั้งภาพ"};
+
+function autoTags(a){
+  const t = [];
+  if(!a) return t;
+  const add = (id,label,kw,sw) => t.push({id, label, kw, sw:sw||""});
+
+  const o = ORIENT[a.orient];
+  add("orient", o.th, o.kw);
+  (a.colors||[]).forEach((c,i)=> add("col"+i, "สี "+c.name, [c.name], c.hex));
+
+  if(a.lum != null){
+    if(a.lum > 0.70)      add("light","ภาพสว่าง",["bright","high key","light","airy"]);
+    else if(a.lum < 0.28) add("light","ภาพมืด",["dark","moody","low key","dramatic"]);
+  }
+  if(a.chroma != null){
+    if(a.chroma < 0.06)      add("sat","แทบไม่มีสี",["monochrome","black and white","neutral","muted"]);
+    else if(a.chroma < 0.16) add("sat","สีนุ่ม",["soft color","muted","pastel","subtle"]);
+    else if(a.chroma > 0.42) add("sat","สีจัด",["colorful","vibrant","vivid"]);
+  }
+  if(a.minimal) add("min","รายละเอียดน้อย",["minimal","simple","clean"]);
+  if(a.copyspace) add("cs", CS_TH[a.copyspace], ["copy space","text space","background"]);
+  return t;
+}
+
+/* ============================================================
+   8. สถานะ — หนึ่งรายการต่อหนึ่งภาพ
+   ============================================================ */
+const FIELDS = ["subject","action","place","concept","mood","color","style","comp"];
+const $ = id => document.getElementById(id);
+let seq = 0;
+
+function blankItem(name){
+  const v = {};
+  FIELDS.forEach(f => v[f] = "");
+  return {id:++seq, name:name||"", url:"", size:0, an:null, exif:null, tags:[], off:{},
+          v, title:"", edited:false, picked:0, removed:[], custom:[], cat:"", catAuto:true};
+}
+const ST = {items:[blankItem()], active:0};
+const cur = () => ST.items[ST.active];
+const isBlank = it => !it.name && !it.title && FIELDS.every(f=>!it.v[f]) && !it.custom.length;
+
+/* ---- คำนวณผลของหนึ่งรายการ (มี cache กันคำนวณซ้ำ) ---- */
+function derive(it){
+  const sig = JSON.stringify([it.v, it.off, it.removed, it.custom, it.tags.length]);
+  if(it._sig === sig) return it._out;
+  const d = {};
+  FIELDS.forEach(f => d[f] = translate(it.v[f]));
+
+  const auto = [];
+  it.tags.forEach(t => { if(!it.off[t.id]) auto.push(...t.kw); });
+
+  const base = buildKeywords(d);
+  const seen = new Set(base);
+  const extra = [...new Set(auto)].filter(k => !seen.has(k));
+  const merged = [...base];
+  merged.splice(Math.min(12, merged.length), 0, ...extra);   // สิ่งที่ได้จากภาพอยู่รองจาก subject
+
+  const gone = new Set(it.removed);
+  const list = [];
+  const used = new Set();
+  for(const k of it.custom) if(!gone.has(k) && !used.has(k)){ used.add(k); list.push(k); }
+  for(const k of merged)    if(!gone.has(k) && !used.has(k)){ used.add(k); list.push(k); }
+
+  it._sig = sig;
+  it._out = {d, titles:buildTitles(d), kw:list.slice(0,50), unknown:[...new Set(FIELDS.flatMap(f=>d[f].unknown))]};
+  return it._out;
+}
+
+/* เติม Title กับ Category ให้ครบ — ทำกับทุกภาพ ไม่ใช่แค่ภาพที่เปิดอยู่ */
+function finalize(it){
+  const o = derive(it);
+  if(!it.edited){
+    if(it.picked < 0 || it.picked >= o.titles.length) it.picked = o.titles.length ? 0 : -1;
+    it.title = it.picked >= 0 ? o.titles[it.picked].text : "";
+  }
+  if(it.catAuto) it.cat = suggestCat(o.kw);
+  return o;
+}
+
+/* ============================================================
+   9. เรนเดอร์
+   ============================================================ */
+function refresh(){
+  ST.items.forEach(finalize);
+  const it = cur(), o = derive(it);
+
+  if(!it.edited) $("finalTitle").value = it.title;
+  $("cat").value = it.cat;
+  const s = suggestCat(o.kw);
+  $("catHint").textContent = s ? (it.catAuto ? "เดาจากคีย์เวิร์ด" : "ระบบเดาว่า " + s) : "";
+
+  renderStrip(); renderAuto(); renderMeta();
+  renderTitles(o); renderChips(o); renderNotes(it, o); renderCSV();
+  updateMeters(o);
+  save();
+}
+
+function renderStrip(){
+  const strip = $("strip"), box = document.createDocumentFragment();
+  const real = ST.items.filter(i=>i.name).length;
+  $("imgTag").textContent = real ? real + " ภาพ · แก้ทีละภาพได้" : "ยังไม่มีภาพ — กรอกมือก็ได้";
+
+  ST.items.forEach((it,i)=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "thumb" + (i===ST.active ? " on" : "");
+    const done = it.v.subject && it.title && it.cat;
+    b.innerHTML =
+      (it.url ? '<img class="ph" alt="">' : '<span class="ph none"></span>') +
+      '<span class="st ' + (done ? "done" : "todo") + '"></span>' +
+      '<span class="nm"></span>' +
+      '<button class="del" type="button" title="เอาภาพนี้ออก">×</button>';
+    if(it.url) b.querySelector(".ph").src = it.url;
+    else b.querySelector(".ph").textContent = it.name ? "ไม่มีตัวอย่าง" : "ไม่มีภาพ";
+    b.querySelector(".nm").textContent = it.name || "กรอกเอง";
+    b.title = it.name || "รายการที่กรอกเอง";
+    b.addEventListener("click", e=>{
+      if(e.target.closest(".del")){ removeItem(i); return; }
+      ST.active = i; syncForm(); refresh();
+    });
+    box.appendChild(b);
+  });
+  strip.innerHTML = "";
+  strip.appendChild(box);
+}
+
+function renderAuto(){
+  const it = cur(), box = $("auto");
+  box.innerHTML = "";
+  if(!it.tags.length){
+    if(it.name) box.innerHTML = '<span class="lbl">ตรวจจากภาพ</span><span style="font-size:13px;color:var(--ink-3)">อ่านพิกเซลของภาพนี้ไม่ได้ ใช้การกรอกมือแทน</span>';
+    return;
+  }
+  const lbl = document.createElement("span");
+  lbl.className = "lbl";
+  lbl.textContent = "ตรวจจากภาพ — คลิกเพื่อปิดคำที่ไม่ตรง";
+  box.appendChild(lbl);
+  it.tags.forEach(t=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "atag" + (it.off[t.id] ? " off" : "");
+    b.innerHTML = (t.sw ? '<span class="sw"></span>' : "") + '<span class="tx"></span>';
+    if(t.sw) b.querySelector(".sw").style.background = t.sw;
+    b.querySelector(".tx").textContent = t.label;
+    b.title = t.kw.join(", ");
+    b.addEventListener("click", ()=>{ it.off[t.id] = !it.off[t.id]; refresh(); });
+    box.appendChild(b);
+  });
+}
+
+function renderMeta(){
+  const it = cur(), a = it.an, m = [];
+  if(a){
+    m.push("<b>" + a.w + "×" + a.h + "</b> px · " + a.mp.toFixed(1) + " MP");
+    if(it.size) m.push((it.size/1048576).toFixed(1) + " MB");
+    if(a.lum != null) m.push("ความสว่าง " + Math.round(a.lum*100) + "% · ความจัดของสี " + Math.round((a.chroma||0)*100) + "%");
+  }
+  if(it.exif){
+    if(it.exif.make || it.exif.model) m.push("กล้อง <b>" + [it.exif.make, it.exif.model].filter(Boolean).join(" ") + "</b>");
+    if(it.exif.date) m.push("ถ่าย " + it.exif.date.slice(0,10).replace(/:/g,"-"));
+  }
+  $("meta").innerHTML = m.map(x => "<span>" + x + "</span>").join("");
+}
+
+function renderTitles(o){
+  const it = cur(), box = $("titles");
+  if(!o.titles.length){
+    box.innerHTML = '<div class="empty">กรอกช่อง <b>Subject</b> เพื่อเริ่มสร้าง Title<br>ภาพบอกได้แค่สีกับองค์ประกอบ บอกไม่ได้ว่าในภาพคืออะไร</div>';
+    return;
+  }
+  box.innerHTML = "";
+  o.titles.forEach((t,i)=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tl" + (i===it.picked && !it.edited ? " on" : "") + (t.text.length>200 ? " over" : "");
+    b.innerHTML = '<span class="no">' + String(i+1).padStart(2,"0") + '</span>'
+      + '<span class="txt"><span class="kind"></span><span class="body"></span><span class="len"></span></span>';
+    b.querySelector(".kind").textContent = t.kind;
+    b.querySelector(".body").textContent = t.text;
+    b.querySelector(".len").textContent = t.text.length + " ตัวอักษร";
+    b.addEventListener("click", ()=>{
+      it.picked = i; it.edited = false; it.title = t.text;
+      $("finalTitle").value = t.text;
+      refresh();
+    });
+    box.appendChild(b);
+  });
+}
+
+function renderChips(o){
+  const it = cur(), box = $("chips");
+  box.innerHTML = "";
+  if(!o.kw.length){
+    box.innerHTML = '<div class="empty">ยังไม่มีคีย์เวิร์ด — อัปโหลดภาพ หรือกรอกรายละเอียดทางซ้าย</div>';
+  }
+  o.kw.forEach((k,i)=>{
+    if(i===0)  box.appendChild(node("divider","01–10 · น้ำหนักสูงสุด"));
+    if(i===10) box.appendChild(node("divider","11–" + o.kw.length + " · คำเสริม"));
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip" + (i<10 ? " top" : "") + (it.custom.includes(k) ? " custom" : "");
+    c.innerHTML = '<span class="r">' + (i+1) + '</span><span class="t"></span><span class="x">×</span>';
+    c.querySelector(".t").textContent = k;
+    c.title = "คลิกเพื่อลบ “" + k + "”";
+    c.addEventListener("click", ()=>{
+      if(!it.removed.includes(k)) it.removed.push(k);
+      it.custom = it.custom.filter(x=>x!==k);
+      refresh();
+    });
+    box.appendChild(c);
+  });
+  $("kwOut").value = o.kw.join(", ");
+}
+
+function node(cls,txt){ const d=document.createElement("div"); d.className=cls; d.textContent=txt; return d; }
+
+function updateMeters(o){
+  const tl = $("finalTitle").value.trim().length, kw = o.kw.length;
+  const mt = $("mTitle"), mk = $("mKw");
+  mt.querySelector("b").textContent = tl;
+  mk.querySelector("b").textContent = kw;
+  mt.className = "meter " + (tl>200 ? "is-crit" : tl>=60 && tl<=200 ? "is-ok" : tl>0 ? "is-warn" : "");
+  mk.className = "meter " + (kw>50 ? "is-crit" : kw>=25 ? "is-ok" : kw>0 ? "is-warn" : "");
+  const c = $("titleCount");
+  c.textContent = tl + " / 200";
+  c.classList.toggle("crit", tl>200);
+}
+
+function renderNotes(it, o){
+  const n = [], title = $("finalTitle").value.trim(), kw = o.kw;
+
+  if(o.unknown.length)
+    n.push(["warn","แปลไม่ได้","ยังไม่รู้จักคำว่า " + o.unknown.map(u=>"“"+u+"”").join(" ") + " — พิมพ์เป็นภาษาอังกฤษแทน เพราะ Adobe Stock รับเฉพาะ metadata ภาษาอังกฤษ"]);
+
+  if(it.an && it.an.mp < 4)
+    n.push(["crit","ขนาดภาพ","ภาพนี้ " + it.an.mp.toFixed(1) + " MP — Adobe Stock รับภาพถ่ายขั้นต่ำ 4 MP ภาพนี้จะถูกปฏิเสธ"]);
+
+  if(!title) n.push(["warn","Title","ยังไม่มี Title"]);
+  else if(title.length>200) n.push(["crit","Title","ยาวเกิน 200 ตัวอักษร ต้องตัดออก " + (title.length-200) + " ตัว"]);
+  else if(title.length<40) n.push(["warn","Title","สั้นไปหน่อย (" + title.length + " ตัว) เพิ่มสถานที่หรืออารมณ์ของภาพจะค้นเจอง่ายขึ้น"]);
+  else n.push(["ok","Title","ความยาว " + title.length + " ตัวอักษร กำลังดี"]);
+
+  if((title.match(/,/g)||[]).length >= 4)
+    n.push(["warn","Title","มีจุลภาคเยอะ ดูเหมือนยัดคีย์เวิร์ด ลองเขียนเป็นประโยคบรรยายแทน"]);
+  if(/\b(nikon|canon|sony|fujifilm|iphone|dslr|4k|hd|jpeg|png|stock photo|shutterstock|getty|adobe)\b/i.test(title))
+    n.push(["crit","Title","มีชื่อยี่ห้อ/สเปกไฟล์ ควรเอาออก Adobe Stock ไม่อนุญาตให้ใส่ในชื่อภาพ"]);
+  if(/[#@!*_~^|<>{}[\]]/.test(title))
+    n.push(["warn","Title","มีอักขระพิเศษ ควรใช้แค่ตัวอักษร ตัวเลข จุลภาค และจุด"]);
+
+  if(!kw.length) n.push(["warn","Keywords","ยังไม่มีคีย์เวิร์ด"]);
+  else if(kw.length<25) n.push(["warn","Keywords","มี " + kw.length + " คำ ควรมีอย่างน้อย 25 คำ เพิ่มคอนเซ็ปต์กับอารมณ์ของภาพ"]);
+  else n.push(["ok","Keywords",kw.length + " คำ เรียงตามน้ำหนักแล้ว 10 คำแรกคือคำที่ชี้ตัวภาพชัดที่สุด"]);
+
+  if(!it.cat) n.push(["warn","Category","ยังเดาหมวดหมู่ไม่ได้ เลือกเองด้านล่าง"]);
+
+  const todo = ST.items.filter(x=>x.name && !(x.v.subject && x.title && x.cat)).length;
+  if(todo) n.push(["warn","งานค้าง","ยังมีอีก " + todo + " ภาพที่กรอกไม่ครบ (จุดสีเหลืองบนรูปย่อ)"]);
+
+  const box = $("notes");
+  box.innerHTML = "";
+  for(const [lv,k,msg] of n){
+    const el = document.createElement("div");
+    el.className = "note " + lv;
+    el.innerHTML = '<span class="k"></span><span class="m"></span>';
+    el.querySelector(".k").textContent = k;
+    el.querySelector(".m").textContent = msg;
+    box.appendChild(el);
+  }
+}
+
+/* ============================================================
+   10. CSV — ทุกภาพในครั้งเดียว
+   ============================================================ */
+const q = s => '"' + String(s==null?"":s).replace(/"/g,'""') + '"';
+function csvItems(){ return ST.items.filter(it => it.name || it.title || it.v.subject); }
+function csvText(){
+  const rows = csvItems().map(it => {
+    const o = finalize(it);
+    return [it.name || "filename.jpg", it.title, o.kw.join(", "), it.cat, ""].map(q).join(",");
+  });
+  return "Filename,Title,Keywords,Category,Releases\n" + rows.join("\n");
+}
+function renderCSV(){
+  const lines = csvText().split("\n");
+  const shown = lines.slice(0, 7);
+  if(lines.length > 7) shown.push("… อีก " + (lines.length-7) + " แถว");
+  $("csvPreview").textContent = shown.join("\n");
+  $("csvTag").textContent = (lines.length-1) + " แถว";
+}
+
+/* ============================================================
+   11. รับไฟล์ภาพ
+   ============================================================ */
+const loadImg = src => new Promise((ok,no)=>{
+  const im = new Image();
+  im.onload = ()=>ok(im);
+  im.onerror = no;
+  im.src = src;
+});
+
+async function addFiles(list){
+  const files = [...list].filter(f => /^image\//.test(f.type));
+  if(!files.length){ toast("ไม่พบไฟล์ภาพ"); return; }
+  if(ST.items.length === 1 && isBlank(ST.items[0])) ST.items = [];
+  const from = ST.items.length;
+
+  for(const f of files){
+    const it = blankItem(f.name);
+    it.size = f.size;
+    it.url = URL.createObjectURL(f);
+    ST.items.push(it);
+    try{
+      const img = await loadImg(it.url);
+      it.an = analyzeBitmap(img);
+      if(/jpe?g/i.test(f.type)) it.exif = readExif(await f.arrayBuffer());
+      it.tags = autoTags(it.an);
+    }catch(e){ /* ภาพเสีย — เก็บไว้ให้กรอกมือ */ }
+  }
+  ST.active = from;
+  syncForm(); refresh();
+  toast("เพิ่ม " + files.length + " ภาพแล้ว");
+}
+
+function removeItem(i){
+  const it = ST.items[i];
+  if(it.url) URL.revokeObjectURL(it.url);
+  ST.items.splice(i,1);
+  if(!ST.items.length) ST.items = [blankItem()];
+  if(ST.active >= ST.items.length) ST.active = ST.items.length-1;
+  syncForm(); refresh();
+}
+
+/* ============================================================
+   12. เก็บสถานะ (ไม่เก็บตัวภาพ เก็บแค่ metadata)
+   ============================================================ */
+const KEY = "stock-tagger-v2";
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify({
+      active: ST.active,
+      items: ST.items.map(it=>({
+        name:it.name, size:it.size, an:it.an, exif:it.exif, tags:it.tags, off:it.off,
+        v:it.v, title:it.title, edited:it.edited, picked:it.picked,
+        removed:it.removed, custom:it.custom, cat:it.cat, catAuto:it.catAuto
+      }))
+    }));
+  }catch(e){}
+}
+function load(){
+  try{
+    const o = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(!o || !o.items || !o.items.length) return false;
+    ST.items = o.items.map(s=>Object.assign(blankItem(s.name), s, {url:"", _sig:null}));
+    ST.active = Math.min(o.active||0, ST.items.length-1);
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ============================================================
+   13. เชื่อม UI
+   ============================================================ */
+function syncForm(){
+  const it = cur();
+  FIELDS.forEach(f => $(f).value = it.v[f]);
+  $("finalTitle").value = it.title;
+  $("fname").value = it.name;
+  $("cat").value = it.cat;
+  $("editingTag").textContent = it.name || "กรอกเอง";
+}
+
+let timer;
+const debounced = () => { clearTimeout(timer); timer = setTimeout(refresh, 220); };
+
+FIELDS.forEach(f => $(f).addEventListener("input", ()=>{ cur().v[f] = $(f).value; debounced(); }));
+
+document.querySelectorAll(".picks").forEach(row=>{
+  const id = row.dataset.for, target = $(id);
+  row.addEventListener("click", e=>{
+    const b = e.target.closest(".pick");
+    if(!b) return;
+    const word = b.textContent.trim();
+    const parts = target.value.trim() ? target.value.trim().split(/\s*,\s*/) : [];
+    const at = parts.indexOf(word);
+    if(at >= 0) parts.splice(at,1); else parts.push(word);
+    target.value = parts.join(", ");
+    cur().v[id] = target.value;
+    refresh();
+  });
+});
+
+$("finalTitle").addEventListener("input", ()=>{
+  const it = cur();
+  it.edited = true;
+  it.title = $("finalTitle").value;
+  refresh();
+});
+
+$("genBtn").addEventListener("click", ()=>{ cur().edited = false; refresh(); toast("สร้างใหม่แล้ว"); });
+
+$("allBtn").addEventListener("click", ()=>{
+  const src = cur();
+  let n = 0;
+  ST.items.forEach(it=>{
+    if(it === src) return;
+    FIELDS.forEach(f => it.v[f] = src.v[f]);
+    it.edited = false; it.picked = src.picked; it.catAuto = true; it._sig = null;
+    n++;
+  });
+  if(!n){ toast("มีรายการเดียว"); return; }
+  refresh();
+  toast("คัดลอกไปอีก " + n + " ภาพแล้ว พร้อม Title และ Category");
+});
+
+$("newBtn").addEventListener("click", ()=>{
+  const real = ST.items.filter(i=>i.name).length;
+  if(real && !confirm("ล้างทั้งหมด " + real + " ภาพ พร้อม Title และคีย์เวิร์ดที่กรอกไว้?\nส่งออก CSV ก่อนหรือยัง?")) return;
+  ST.items.forEach(it => { if(it.url) URL.revokeObjectURL(it.url); });
+  ST.items = [blankItem()];
+  ST.active = 0;
+  syncForm(); refresh(); toast("เริ่มชุดใหม่แล้ว");
+});
+
+$("clearBtn").addEventListener("click", ()=>{
+  const it = cur();
+  FIELDS.forEach(f => it.v[f] = "");
+  it.removed = []; it.custom = []; it.edited = false; it.picked = 0;
+  it.title = ""; it.cat = ""; it.catAuto = true; it._sig = null;
+  syncForm(); refresh(); toast("ล้างช่องกรอกของภาพนี้แล้ว");
+});
+
+$("demoBtn").addEventListener("click", ()=>{
+  const it = cur();
+  const demo = {subject:"ผู้หญิง, กาแฟ", action:"ยิ้ม, ใช้คอมพิวเตอร์", place:"ร้านกาแฟ",
+                concept:"ไลฟ์สไตล์, ทำงาน", mood:"อบอุ่น", color:"สีน้ำตาล",
+                style:"ภาพถ่าย", comp:"พื้นที่ว่าง, แสงธรรมชาติ"};
+  FIELDS.forEach(f => it.v[f] = demo[f] || "");
+  it.removed = []; it.custom = []; it.edited = false; it.picked = 0; it.catAuto = true; it._sig = null;
+  if(!it.name) it.name = "DSC_0421.jpg";
+  syncForm(); refresh();
+});
+
+/* dropzone */
+const drop = $("drop");
+$("file").addEventListener("change", e=>{ addFiles(e.target.files); e.target.value = ""; });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e=>{ if(e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+document.addEventListener("dragover", e=>e.preventDefault());
+document.addEventListener("drop", e=>e.preventDefault());
+
+/* keywords */
+function addKeyword(){
+  const raw = $("kwInput").value.trim();
+  if(!raw) return;
+  const it = cur();
+  raw.split(/\s*,\s*/).filter(Boolean).forEach(w=>{
+    const t = translate(w);
+    const kw = (t.text || w).toLowerCase();
+    it.removed = it.removed.filter(x => x !== kw);
+    if(!it.custom.includes(kw)) it.custom.unshift(kw);
+  });
+  $("kwInput").value = "";
+  it._sig = null;
+  refresh();
+}
+$("kwAdd").addEventListener("click", addKeyword);
+$("kwInput").addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); addKeyword(); } });
+$("kwReset").addEventListener("click", ()=>{ cur().removed = []; refresh(); toast("คืนคำที่ลบไปแล้ว"); });
+
+/* category + filename */
+$("cat").innerHTML = '<option value="">— เลือกหมวดหมู่ —</option>' + CATS.map(c=>"<option>"+c+"</option>").join("");
+$("cat").addEventListener("change", ()=>{ const it = cur(); it.cat = $("cat").value; it.catAuto = false; refresh(); });
+$("fname").addEventListener("input", ()=>{ cur().name = $("fname").value; renderStrip(); renderCSV(); save(); });
+
+/* copy / export */
+document.querySelectorAll("[data-copy]").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const what = b.dataset.copy;
+    copy(what === "title" ? $("finalTitle").value : $("kwOut").value,
+         what === "title" ? "คัดลอก Title แล้ว" : "คัดลอกคีย์เวิร์ดแล้ว");
+  });
+});
+$("csvCopy").addEventListener("click", ()=> copy(csvText(), "คัดลอก CSV ทุกแถวแล้ว"));
+$("csvDl").addEventListener("click", ()=>{
+  const blob = new Blob(["﻿" + csvText()], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "adobe-stock-metadata.csv";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  toast("ดาวน์โหลดแล้ว");
+});
+
+function copy(text,msg){
+  if(!text){ toast("ยังไม่มีข้อมูลให้คัดลอก"); return; }
+  const done = ()=>toast(msg);
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+  function fallback(){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("คัดลอกไม่สำเร็จ กดเลือกเองได้เลย"); }
+    ta.remove();
+  }
+}
+
+let tt;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(tt); tt = setTimeout(()=>t.classList.remove("show"), 1900);
+}
+
+/* theme */
+const TKEY = "stock-tagger-theme", tbtn = $("themeBtn");
+function applyTheme(v){
+  if(v === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", v);
+  tbtn.textContent = v === "auto" ? "ธีม: อัตโนมัติ" : v === "dark" ? "ธีม: มืด" : "ธีม: สว่าง";
+  try{ localStorage.setItem(TKEY, v); }catch(e){}
+}
+tbtn.addEventListener("click", ()=>{
+  const c = document.documentElement.getAttribute("data-theme") || "auto";
+  applyTheme(c === "auto" ? "light" : c === "light" ? "dark" : "auto");
+});
+applyTheme((()=>{ try{ return localStorage.getItem(TKEY) || "auto"; }catch(e){ return "auto"; } })());
+
+load();
+syncForm();
+refresh();
+</script>
