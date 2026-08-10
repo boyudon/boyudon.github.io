@@ -985,10 +985,10 @@ const CAT_HINTS = {
   "Graphic Resources":"vector pattern seamless texture template icon illustration wallpaper mockup infographic flat design 3d render isometric clipart cartoon watercolor editable",
   "Hobbies and Leisure":"hobby leisure craft gardening reading music game photography camping fishing painting knitting collection",
   "Industry":"industry factory manufacturing machine worker construction engineering warehouse logistics production farming agriculture",
-  "Landscapes":"landscape mountain sunset sky field forest sea beach scenery horizon lake river cloud nature ocean sunrise",
+  "Landscapes":"landscape mountain sunset sky field forest sea beach scenery horizon lake river cloud nature ocean sunrise outdoor",
   "Lifestyle":"lifestyle home family daily life couple friends morning cozy modern life everyday life living apartment weekend",
   "People":"people woman man person portrait child family group face smiling adult senior teenager baby girl boy student",
-  "Plants and Flowers":"plant flower leaf garden bloom tree floral botanical petal succulent green leaves",
+  "Plants and Flowers":"plant flower leaf garden bloom tree floral botanical petal succulent green leaves foliage greenery",
   "Culture and Religion":"culture religion temple tradition festival ceremony buddhism church ritual heritage songkran loy krathong monk prayer",
   "Science":"science laboratory research experiment medical biology chemistry microscope scientist data analysis",
   "Social Issues":"social poverty protest equality diversity homeless discrimination human rights awareness inclusion",
@@ -1053,7 +1053,7 @@ function analyzeBitmap(img){
   const a = {w:W, h:H, mp:(W*H)/1e6, ratio:W/H};
   a.orient = a.ratio>2.2 ? "panoramic" : a.ratio>1.15 ? "horizontal" : a.ratio<0.87 ? "vertical" : "square";
 
-  const N = 64;
+  const N = 160;          // ต้องละเอียดพอ ไม่งั้นความเบลอของฉากหลังหายไปตอนย่อภาพ
   const cv = document.createElement("canvas");
   cv.width = cv.height = N;
   const ctx = cv.getContext("2d", {willReadFrequently:true});
@@ -1064,19 +1064,44 @@ function analyzeBitmap(img){
 
   const bins = new Map();
   const gray = new Float32Array(N*N);
-  let lum = 0, sat = 0, chroma = 0;
-  for(let i=0;i<N*N;i++){
+  const lumA = new Float32Array(N*N);
+  let lum=0, sat=0, chroma=0, sumR=0, sumB=0, maxL=0;
+  let green=0, skyPix=0, topPix=0, borderWhite=0, borderN=0, whitePix=0;
+
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    const i = y*N + x;
     const r=px[i*4], g=px[i*4+1], b=px[i*4+2];
     const c = rgbToHsl(r,g,b);
-    lum += c.l; sat += c.s; chroma += c.c;
+    const H = c.h*360;
+    lum += c.l; sat += c.s; chroma += c.c; sumR += r; sumB += b;
+    lumA[i] = c.l;
     gray[i] = 0.299*r + 0.587*g + 0.114*b;
+
+    if(H>=70 && H<=165 && c.c>0.10) green++;
+    if(c.l > maxL) maxL = c.l;
+    const nearWhite = c.l>0.90 && c.c<0.07;
+    if(nearWhite) whitePix++;
+    if(y < N/3){ topPix++; if((H>=185 && H<=255 && c.c>0.06 && c.l>0.35) || (c.l>0.80 && c.c<0.10)) skyPix++; }
+    if(x<2 || x>=N-2 || y<2 || y>=N-2){ borderN++; if(nearWhite) borderWhite++; }
+
     const nm = colorName(c);
     const t = bins.get(nm) || (bins.set(nm,{n:0,r:0,g:0,b:0}), bins.get(nm));
     t.n++; t.r+=r; t.g+=g; t.b+=b;
   }
-  a.lum = lum/(N*N);
-  a.sat = sat/(N*N);
-  a.chroma = chroma/(N*N);
+  const TOT = N*N;
+  a.lum = lum/TOT;
+  a.sat = sat/TOT;
+  a.chroma = chroma/TOT;
+  a.warmth = (sumR-sumB)/(sumR+sumB || 1);        // + = โทนอุ่น, − = โทนเย็น
+  a.green = green/TOT;
+  a.sky = topPix ? skyPix/topPix : 0;             // สัดส่วนท้องฟ้าในกรอบบน
+  a.border = borderN ? borderWhite/borderN : 0;   // ขอบภาพเป็นสีขาวไหม
+  a.white = whitePix/TOT;
+  let vs = 0;
+  for(let i=0;i<TOT;i++){ const d = lumA[i]-a.lum; vs += d*d; }
+  a.contrast = Math.sqrt(vs/TOT);                 // ส่วนเบี่ยงเบนของความสว่าง
+  a.maxL = maxL;
+  a.night = a.lum < 0.26 && maxL > 0.55;   // ภาพมืดโดยรวม แต่มีจุดสว่างจัด = กลางคืน
   a.colors =[...bins.entries()].sort((x,y)=>y[1].n-x[1].n).slice(0,3)
     .filter(e => e[1].n/(N*N) >= 0.12)
     .map(e => ({name:e[0], pct:e[1].n/(N*N), hex:hex(e[1].r/e[1].n, e[1].g/e[1].n, e[1].b/e[1].n)}));
@@ -1094,9 +1119,17 @@ function analyzeBitmap(img){
   let side = "", low = Infinity;
   for(const k in band) if(band[k] < low){ low = band[k]; side = k; }
 
+  // กลางภาพคมกว่าขอบมาก = หน้าชัดหลังเบลอ
+  // ขอบต้องยังมีเนื้อภาพอยู่บ้าง ถ้าขอบเรียบสนิทแปลว่าเป็นพื้นหลังเปล่า ไม่ใช่โบเก้
+  const ctr  = mean(Math.round(N*0.30), Math.round(N*0.30), Math.round(N*0.70), Math.round(N*0.70));
+  const edge = (band.top + band.bottom + mean(1,t,t,N-t) + mean(N-t,t,N-1,N-t)) / 4;
+  a.center = ctr; a.edge = edge;
+  a.dof = (edge > 0.8 && ctr > 1.5) ? ctr/edge : 0;
+
   a.detail  = all;
-  a.minimal = all < 4;
-  a.copyspace = a.minimal ? "all" : (all > 3 && low < all*0.40) ? side : null;
+  a.minimal = all < 1.2;
+  a.copyspace = a.minimal ? "all" : (all > 1.2 && low < all*0.40) ? side : null;
+  a.isolated = a.border > 0.85 && a.white > 0.32;
   return a;
 }
 
@@ -1177,6 +1210,37 @@ function autoTags(a){
   }
   if(a.minimal) add("min","รายละเอียดน้อย",["minimal","simple","clean"]);
   if(a.copyspace) add("cs", CS_TH[a.copyspace], ["copy space","text space","background"]);
+
+  /* ---- อ่านลึกจากตัวภาพ ---- */
+  if(a.isolated) add("iso","แยกพื้นหลังขาว",["isolated","white background","cut out","studio shot","object"]);
+
+  if(!a.isolated && a.dof > 2.2) add("dof","หน้าชัดหลังเบลอ",["shallow depth of field","blurred background","bokeh","selective focus"]);
+
+  // พื้นหลังสตูดิโอสีขาวไม่ใช่ท้องฟ้า
+  const hasSky = a.sky > 0.45 && !a.isolated && a.white < 0.45;
+  const outdoor = hasSky || a.green > 0.32;
+  if(hasSky){
+    add("sky","มีท้องฟ้า",["sky","outdoor","daylight"]);
+  } else if(!outdoor && !a.isolated && a.lum > 0.18 && a.detail > 1.5){
+    add("in","น่าจะถ่ายในร่ม",["indoor","interior","inside"]);
+  }
+  if(a.green > 0.18){
+    const kw = ["green","foliage"];
+    if(a.green > 0.35) kw.push("nature","plant","greenery");
+    add("grn","มีต้นไม้ใบเขียว",kw);
+  }
+  if(outdoor && !hasSky) add("out","น่าจะถ่ายกลางแจ้ง",["outdoor","outside","nature"]);
+
+  if(a.night) add("nite","ภาพกลางคืน",["night","evening","lights","dark"]);
+
+  if(a.warmth > 0.10)       add("temp","โทนอุ่น",["warm tone","warm","golden","cozy"]);
+  else if(a.warmth < -0.04) add("temp","โทนเย็น",["cool tone","cool","blue tone"]);
+
+  // ภาพกราฟิกแบนหรือภาพมืด คอนทราสต์ต่ำไม่ได้แปลว่าแสงนุ่ม
+  if(a.contrast != null && !a.minimal){
+    if(a.contrast > 0.28)                        add("con","คอนทราสต์สูง",["high contrast","dramatic","bold"]);
+    else if(a.contrast < 0.09 && a.lum > 0.20)   add("con","แสงนุ่ม",["soft light","low contrast","flat lighting","gentle"]);
+  }
   return t;
 }
 
