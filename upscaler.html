@@ -1,0 +1,1418 @@
+<meta charset="utf-8">
+<title>Boyudon Upscaler — ขยายภาพให้คมพอส่ง Adobe Stock</title>
+
+<style>
+:root{
+  --bg:#e9ebef;
+  --surface:#ffffff;
+  --surface-2:#f3f4f7;
+  --surface-3:#e4e7ec;
+  --line:#d3d8e0;
+  --line-strong:#bcc3cd;
+  --ink:#191c22;
+  --ink-2:#535a66;
+  --ink-3:#858d9a;
+  --accent:#a85410;
+  --accent-ink:#8a4409;
+  --accent-soft:#fbeeddaa;
+  --on-accent:#ffffff;
+  --ok:#2c7a52;
+  --ok-soft:#e2f2e9;
+  --warn:#9a6a08;
+  --warn-soft:#faf0d8;
+  --crit:#ab332a;
+  --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+
+  --font-ui:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,"Noto Sans Thai","Leelawadee UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121419; --surface:#1a1d23; --surface-2:#21242c; --surface-3:#282c35;
+    --line:#2e333c; --line-strong:#3d434e;
+    --ink:#e7eaf0; --ink-2:#a2aab7; --ink-3:#6e7683;
+    --accent:#e79a4a; --accent-ink:#f0ad66; --accent-soft:#2b2117; --on-accent:#1a1206;
+    --ok:#5cb387; --ok-soft:#17271f; --warn:#d5a343; --warn-soft:#2a2415;
+    --crit:#e0776a; --crit-soft:#2c1a18;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121419; --surface:#1a1d23; --surface-2:#21242c; --surface-3:#282c35;
+  --line:#2e333c; --line-strong:#3d434e;
+  --ink:#e7eaf0; --ink-2:#a2aab7; --ink-3:#6e7683;
+  --accent:#e79a4a; --accent-ink:#f0ad66; --accent-soft:#2b2117; --on-accent:#1a1206;
+  --ok:#5cb387; --ok-soft:#17271f; --warn:#d5a343; --warn-soft:#2a2415;
+  --crit:#e0776a; --crit-soft:#2c1a18;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+:root[data-theme="light"]{
+  --bg:#e9ebef; --surface:#ffffff; --surface-2:#f3f4f7; --surface-3:#e4e7ec;
+  --line:#d3d8e0; --line-strong:#bcc3cd;
+  --ink:#191c22; --ink-2:#535a66; --ink-3:#858d9a;
+  --accent:#a85410; --accent-ink:#8a4409; --accent-soft:#fbeeddaa; --on-accent:#ffffff;
+  --ok:#2c7a52; --ok-soft:#e2f2e9; --warn:#9a6a08; --warn-soft:#faf0d8;
+  --crit:#ab332a; --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-ui); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 96px}
+
+/* ---------- header ---------- */
+.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%)}
+.top-in{max-width:1240px;margin:0 auto;padding:22px 20px 20px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.brand{flex:1 1 320px;min-width:0}
+.eyebrow{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);display:flex;align-items:center;gap:8px;margin-bottom:6px;
+}
+.eyebrow::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.45;max-width:220px}
+h1{margin:0;font-family:var(--font-mono);font-weight:600;font-size:clamp(20px,3vw,27px);letter-spacing:-.015em;text-wrap:balance}
+h1 span{display:block;color:var(--ink-3);font-weight:400;font-size:.6em;letter-spacing:0;margin-top:2px}
+.sub{margin:6px 0 0;color:var(--ink-2);font-size:13.5px;max-width:66ch}
+.meters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:7px 12px 8px;min-width:104px;box-shadow:var(--shadow)}
+.meter b{display:block;font-family:var(--font-mono);font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.meter small{display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-top:1px}
+.meter.is-ok b{color:var(--ok)} .meter.is-warn b{color:var(--warn)} .meter.is-crit b{color:var(--crit)}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:308px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media (max-width:940px){.cols{grid-template-columns:1fr}}
+.col-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+@media (max-width:940px){.col-side{position:static}}
+.col-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.card > h2{
+  margin:0;padding:11px 16px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:8px;
+}
+.card > h2 em{margin-left:auto;font-style:normal;font-size:9.5px;letter-spacing:.1em;color:var(--ink-3)}
+.pad{padding:14px 16px}
+.fields{display:flex;flex-direction:column;gap:13px}
+.f label{
+  display:flex;align-items:baseline;gap:8px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-2);margin-bottom:5px;
+}
+.f label i{font-style:normal;font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:11.5px;color:var(--ink-3)}
+.f label b{margin-left:auto;font-weight:500;color:var(--accent);font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.hint{margin:6px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.hint code{font-family:var(--font-mono);font-size:11px;background:var(--surface-3);padding:1px 4px;border-radius:3px}
+
+input[type=text],input[type=number],textarea,select{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px 10px;color:var(--ink);
+}
+input:hover,textarea:hover,select:hover{border-color:var(--line-strong)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=range]{width:100%;accent-color:var(--accent);background:none;border:0;padding:0}
+
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer;line-height:1.4}
+.chk input{width:auto;flex:none;margin:0;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--accent)}
+.chk:hover{color:var(--ink)}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface-2)}
+.seg button{
+  flex:1;border:0;background:transparent;padding:7px 6px;cursor:pointer;font-size:12.5px;
+  color:var(--ink-2);border-right:1px solid var(--line);min-width:0;
+}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--surface-3);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.seg.sm button{font-size:11.5px;padding:6px 4px}
+
+.btn{border:1px solid var(--line-strong);background:var(--surface-2);border-radius:var(--r);padding:8px 14px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{background:var(--surface-3)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* ---------- drop + queue ---------- */
+.drop{
+  display:block;margin:16px;border:1.5px dashed var(--line-strong);border-radius:10px;
+  padding:20px 18px;text-align:center;color:var(--ink-2);cursor:pointer;
+  background:var(--surface-2);transition:border-color .12s,background .12s,color .12s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.drop b{display:block;font-size:14.5px;color:var(--ink);margin-bottom:3px;font-weight:600}
+.drop:hover b,.drop.over b{color:var(--accent-ink)}
+.drop small{font-size:12.5px;color:var(--ink-3)}
+.drop input{display:none}
+
+.queue{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.queue:empty{display:none}
+.row{
+  display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);
+  cursor:pointer;position:relative;
+}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--surface-2)}
+.row.sel{background:var(--accent-soft)}
+.row.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.thumb{width:48px;height:48px;flex:none;border-radius:5px;object-fit:cover;background:var(--surface-3);border:1px solid var(--line)}
+.rmeta{flex:1;min-width:0}
+.rname{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdim{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;margin-top:1px}
+.rdim s{text-decoration:none;color:var(--ink-3)}
+.rdim em{font-style:normal;color:var(--accent-ink)}
+.rstat{font-size:11.5px;margin-top:2px;color:var(--ink-2)}
+.rstat.err{color:var(--crit)}
+.rstat.ok{color:var(--ok)}
+.ract{display:flex;gap:6px;flex:none;align-items:center}
+.prog{height:3px;background:var(--surface-3);border-radius:2px;overflow:hidden;margin-top:5px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .15s}
+
+.bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
+.bar .grow{flex:1;min-width:8px}
+.bar .note{font-size:12px;color:var(--ink-3)}
+
+/* ---------- compare ---------- */
+.cmp-wrap{position:relative;background:var(--surface-3);overflow:auto;max-height:min(70vh,640px)}
+.cmp-stage{position:relative;margin:0 auto;transform-origin:top left}
+.cmp-stage img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.cmp-stage .after{clip-path:inset(0 0 0 50%)}
+.cmp-stage.px img{image-rendering:pixelated}
+.cmp-line{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);left:50%;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.cmp-tag{
+  position:absolute;top:8px;font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  background:rgba(0,0,0,.62);color:#fff;padding:3px 7px;border-radius:4px;pointer-events:none;
+}
+.cmp-tag.l{left:8px} .cmp-tag.r{right:8px}
+.cmp-ctl{display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.cmp-ctl input[type=range]{flex:1;min-width:120px}
+.empty{padding:40px 20px;text-align:center;color:var(--ink-3);font-size:13px}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+}
+.badge.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.badge.crit{background:var(--crit-soft);border-color:var(--crit);color:var(--crit)}
+
+.notice{margin:0;padding:9px 12px;border-radius:var(--r);font-size:12px;line-height:1.5;border:1px solid var(--line)}
+.notice.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.notice.info{background:var(--surface-2);color:var(--ink-2)}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);
+  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;
+  font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.18s;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hide{display:none !important}
+</style>
+
+<div class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="eyebrow">Boyudon tools · image upscaler</div>
+      <h1>Boyudon Upscaler <span>ขยายภาพให้คมพอส่ง Adobe Stock</span></h1>
+      <p class="sub">ลากภาพลงมา เลือกขนาดที่ต้องการ แล้วกดขยาย — ภาพไม่ถูกอัปโหลดไปไหน ทุกอย่างประมวลผลในเบราว์เซอร์เครื่องนี้</p>
+    </div>
+    <div class="meters">
+      <div class="meter"><b id="mCount">0</b><small>ภาพในคิว</small></div>
+      <div class="meter"><b id="mDone">0</b><small>ขยายแล้ว</small></div>
+      <div class="meter" id="mMPBox"><b id="mMP">—</b><small>MP ผลลัพธ์</small></div>
+      <button class="btn btn-ghost btn-sm" id="themeBtn" title="สลับธีม">ธีม: อัตโนมัติ</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="cols">
+
+  <aside class="col-side">
+    <section class="card">
+      <h2>เอนจิน</h2>
+      <div class="pad fields">
+        <div class="f">
+          <div class="seg" id="segEngine">
+            <button data-v="fast" aria-pressed="true">เร็ว · Lanczos</button>
+            <button data-v="ai" aria-pressed="false">AI · Swin2SR</button>
+          </div>
+          <p class="hint" id="engineHint"></p>
+        </div>
+
+        <div id="fastOpts" class="fields">
+          <div class="f">
+            <label>ความคม <b id="vSharp">40%</b></label>
+            <input type="range" id="sharpAmt" min="0" max="150" step="5" value="40">
+            <p class="hint">unsharp mask หลังขยาย ถ้าเห็นขอบขาวเรืองรอบวัตถุแปลว่าแรงไป</p>
+          </div>
+          <div class="f">
+            <label>รัศมีความคม <b id="vRad">1 px</b></label>
+            <input type="range" id="sharpRad" min="1" max="4" step="1" value="1">
+          </div>
+        </div>
+
+        <div id="aiOpts" class="fields hide">
+          <div class="f">
+            <label>โมเดล</label>
+            <select id="aiModel"></select>
+            <p class="hint" id="aiModelHint"></p>
+          </div>
+          <div class="f">
+            <label>ตัวประมวลผล</label>
+            <div class="seg sm" id="segDevice">
+              <button data-v="auto" aria-pressed="true">อัตโนมัติ</button>
+              <button data-v="webgpu" aria-pressed="false">WebGPU</button>
+              <button data-v="wasm" aria-pressed="false">CPU</button>
+            </div>
+            <p class="hint" id="deviceHint"></p>
+          </div>
+          <div class="f">
+            <label>ขนาด tile <b id="vTile">256 px</b></label>
+            <input type="range" id="aiTile" min="64" max="512" step="64" value="256">
+            <p class="hint">ภาพถูกซอยเป็นสี่เหลี่ยมแล้วต่อกลับ tile เล็กลง = กินแรมน้อยลงแต่ช้าลง</p>
+          </div>
+          <div class="f">
+            <label>ความคมหลังขยาย <b id="vSharpAi">0%</b></label>
+            <input type="range" id="sharpAmtAi" min="0" max="150" step="5" value="0">
+          </div>
+          <p class="notice info" id="aiNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ขนาดเป้าหมาย</h2>
+      <div class="pad fields">
+        <div class="f">
+          <div class="seg sm" id="segTarget">
+            <button data-v="long" aria-pressed="true">ด้านยาว</button>
+            <button data-v="mp" aria-pressed="false">ตาม MP</button>
+            <button data-v="x2" aria-pressed="false">×2</button>
+            <button data-v="x4" aria-pressed="false">×4</button>
+          </div>
+        </div>
+        <div class="f hide" id="fMP">
+          <label>เมกะพิกเซลที่ต้องการ <b>MP</b></label>
+          <div class="seg sm" id="segMP">
+            <button data-v="4" aria-pressed="true">4</button>
+            <button data-v="8" aria-pressed="false">8</button>
+            <button data-v="12" aria-pressed="false">12</button>
+            <button data-v="25" aria-pressed="false">25</button>
+          </div>
+          <input type="number" id="mpVal" min="0.1" max="100" step="0.5" value="4" style="margin-top:8px">
+          <p class="hint">Adobe Stock รับขั้นต่ำ <b>4 MP</b> และสูงสุด 100 MP</p>
+        </div>
+        <div class="f" id="fLong">
+          <label>ด้านยาวที่ต้องการ <b>px</b></label>
+          <div class="seg sm" id="segLong">
+            <button data-v="2000" aria-pressed="false">2000</button>
+            <button data-v="3000" aria-pressed="false">3000</button>
+            <button data-v="4000" aria-pressed="true">4000</button>
+            <button data-v="6000" aria-pressed="false">6000</button>
+          </div>
+          <input type="number" id="longVal" min="64" max="16384" step="100" value="4000" style="margin-top:8px">
+          <p class="hint">ด้านที่ยาวกว่าจะได้ตามนี้ อีกด้านคำนวณตามสัดส่วนเดิม — 4000 px บนภาพ 3:2 ได้ 10.7 MP ผ่านขั้นต่ำ Adobe Stock สบาย</p>
+        </div>
+        <label class="chk">
+          <input type="checkbox" id="upOnly" checked>
+          ข้ามภาพที่ใหญ่เกินเป้าหมายอยู่แล้ว (ไม่ย่อลง)
+        </label>
+        <p class="notice info" id="sizePreview">ยังไม่ได้เลือกภาพ</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ไฟล์ผลลัพธ์</h2>
+      <div class="pad fields">
+        <div class="f">
+          <label>ฟอร์แมต</label>
+          <div class="seg sm" id="segFmt">
+            <button data-v="image/jpeg" aria-pressed="true">JPEG</button>
+            <button data-v="image/png" aria-pressed="false">PNG</button>
+            <button data-v="image/webp" aria-pressed="false">WebP</button>
+          </div>
+        </div>
+        <div class="f" id="fQuality">
+          <label>คุณภาพ <b id="vQ">92</b></label>
+          <input type="range" id="quality" min="60" max="100" step="1" value="92">
+          <p class="hint">Adobe Stock แนะนำ JPEG คุณภาพสูง ต่ำกว่า 85 เริ่มเห็นรอยบีบ</p>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="col-main">
+    <section class="card">
+      <h2>ภาพ <em id="qNote"></em></h2>
+      <label class="drop" id="drop">
+        <b>ลากภาพมาวาง หรือคลิกเพื่อเลือก</b>
+        <small>JPEG · PNG · WebP · AVIF — เลือกหลายไฟล์พร้อมกันได้ วางจากคลิปบอร์ดด้วย ⌘V ก็ได้</small>
+        <input type="file" id="file" accept="image/*" multiple>
+      </label>
+      <div class="queue" id="queue"></div>
+      <div class="bar">
+        <button class="btn btn-primary" id="runBtn" disabled>เริ่มขยายทั้งหมด</button>
+        <button class="btn hide" id="cancelBtn">ยกเลิก</button>
+        <button class="btn" id="dlAllBtn" disabled>ดาวน์โหลดทั้งหมด</button>
+        <button class="btn btn-ghost" id="clearBtn" disabled>ล้างคิว</button>
+        <span class="grow"></span>
+        <span class="note" id="runNote"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>เทียบก่อน / หลัง <em id="cmpMeta"></em></h2>
+      <div id="cmpEmpty" class="empty">ขยายภาพสักรูปแล้วผลลัพธ์จะมาเทียบให้ดูตรงนี้</div>
+      <div id="cmpBody" class="hide">
+        <div class="cmp-wrap" id="cmpWrap">
+          <div class="cmp-stage" id="cmpStage">
+            <img class="before" id="imgBefore" alt="ก่อนขยาย">
+            <img class="after" id="imgAfter" alt="หลังขยาย">
+            <div class="cmp-line" id="cmpLine"></div>
+            <div class="cmp-tag l">ก่อน</div>
+            <div class="cmp-tag r">หลัง</div>
+          </div>
+        </div>
+        <div class="cmp-ctl">
+          <input type="range" id="cmpSlider" min="0" max="100" step="0.5" value="50">
+          <div class="seg sm" id="segZoom" style="width:auto;flex:none">
+            <button data-v="fit" aria-pressed="true">พอดี</button>
+            <button data-v="1" aria-pressed="false">100%</button>
+            <button data-v="2" aria-pressed="false">200%</button>
+            <button data-v="4" aria-pressed="false">400%</button>
+          </div>
+          <button class="btn btn-sm" id="dlOneBtn">ดาวน์โหลดภาพนี้</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   ตัวเลือกทั้งหมด
+   ============================================================ */
+const OPT = {
+  engine:"fast",
+  sharpAmt:40, sharpRad:1, sharpAmtAi:0,
+  aiModel:"x2-classical", device:"auto", tile:256,
+  target:"long", mp:4, long:4000, upOnly:true,
+  fmt:"image/jpeg", quality:92,
+  zoom:"fit"
+};
+
+const AI_MODELS = {
+  "x2-classical": {id:"Xenova/swin2SR-classical-sr-x2-64",              scale:2, mb:21, label:"×2 · คมมาตรฐาน (แนะนำ)",  hint:"ภาพสะอาดจาก Midjourney / กล้อง ได้รายละเอียดตรงไปตรงมา"},
+  "x2-light":     {id:"Xenova/swin2SR-lightweight-x2-64",               scale:2, mb:7,  label:"×2 · เบา เร็ว โหลด 7 MB",  hint:"โมเดลเล็กสุด เหมาะกับเครื่องไม่แรงหรืออยากลองก่อน"},
+  "x4-classical": {id:"Xenova/swin2SR-classical-sr-x4-64",              scale:4, mb:21, label:"×4 · คมมาตรฐาน",           hint:"ขยายทีเดียว 4 เท่า ใช้เวลามากกว่า ×2 หลายเท่า"},
+  "x4-real":      {id:"Xenova/swin2SR-realworld-sr-x4-64-bsrgan-psnr",  scale:4, mb:21, label:"×4 · ภาพจริงมีนอยส์",      hint:"ภาพถ่ายจริงที่มีเกรน นอยส์ หรือเบลอเล็กน้อย"},
+  "x4-jpeg":      {id:"Xenova/swin2SR-compressed-sr-x4-48",             scale:4, mb:21, label:"×4 · ภาพโดน JPEG บีบ",     hint:"ภาพที่เซฟ JPEG คุณภาพต่ำมาแล้ว มีรอยบล็อก"}
+};
+
+const MAX_PIXELS = 100e6;      // เพดานพื้นที่ผลลัพธ์ กันเบราว์เซอร์ตาย
+const MAX_EDGE   = 16384;      // เพดานด้านเดียว (ข้อจำกัด canvas)
+
+/* ============================================================
+   เคอร์เนล Lanczos + unsharp — โค้ดชุดนี้ถูก stringify ไปรันใน worker ด้วย
+   จึงต้องเป็น function declaration ล้วน และห้ามอ้างของนอกตัวเอง
+   ============================================================ */
+function lanczosW(x, a){
+  if(x === 0) return 1;
+  if(x <= -a || x >= a) return 0;
+  const px = Math.PI * x;
+  return (a * Math.sin(px) * Math.sin(px / a)) / (px * px);
+}
+
+function buildWeights(srcLen, dstLen, a){
+  const ratio = dstLen / srcLen;
+  const scale = ratio < 1 ? ratio : 1;          // ย่อ = ขยายหน้าต่างฟิลเตอร์ กัน aliasing
+  const support = a / scale;
+  const maxTaps = Math.max(1, Math.min(srcLen * 2, Math.ceil(support * 2) + 2));
+  const idx = new Int32Array(dstLen * maxTaps);
+  const wts = new Float32Array(dstLen * maxTaps);
+  const cnt = new Int32Array(dstLen);
+  for(let i = 0; i < dstLen; i++){
+    const center = (i + 0.5) / ratio - 0.5;
+    const left  = Math.ceil(center - support);
+    const right = Math.floor(center + support);
+    const base = i * maxTaps;
+    let n = 0, sum = 0;
+    for(let j = left; j <= right && n < maxTaps; j++){
+      const w = lanczosW((j - center) * scale, a);
+      if(w === 0) continue;
+      const s = j < 0 ? 0 : (j >= srcLen ? srcLen - 1 : j);   // ขอบภาพ = ยืดพิกเซลริม
+      idx[base + n] = s; wts[base + n] = w; sum += w; n++;
+    }
+    if(n === 0){                                              // กันกรณีน้ำหนักหายหมด
+      const s = Math.min(srcLen - 1, Math.max(0, Math.round(center)));
+      idx[base] = s; wts[base] = 1; n = 1; sum = 1;
+    }
+    if(sum !== 0) for(let k = 0; k < n; k++) wts[base + k] /= sum;
+    cnt[i] = n;
+  }
+  return {idx:idx, wts:wts, cnt:cnt, maxTaps:maxTaps};
+}
+
+function resizeRGBA(src, sw, sh, dw, dh, a, report){
+  const hx = buildWeights(sw, dw, a);
+  const tmp = new Float32Array(dw * sh * 4);
+  for(let y = 0; y < sh; y++){
+    const srow = y * sw * 4, trow = y * dw * 4;
+    for(let x = 0; x < dw; x++){
+      const base = x * hx.maxTaps, n = hx.cnt[x];
+      let r = 0, g = 0, b = 0, al = 0;
+      for(let k = 0; k < n; k++){
+        const w = hx.wts[base + k], p = srow + hx.idx[base + k] * 4;
+        r += src[p] * w; g += src[p+1] * w; b += src[p+2] * w; al += src[p+3] * w;
+      }
+      const o = trow + x * 4;
+      tmp[o] = r; tmp[o+1] = g; tmp[o+2] = b; tmp[o+3] = al;
+    }
+    if(report && (y & 63) === 0) report(0.45 * y / sh);
+  }
+  const vy = buildWeights(sh, dh, a);
+  const out = new Uint8ClampedArray(dw * dh * 4);
+  for(let y = 0; y < dh; y++){
+    const base = y * vy.maxTaps, n = vy.cnt[y], orow = y * dw * 4;
+    for(let x = 0; x < dw; x++){
+      let r = 0, g = 0, b = 0, al = 0;
+      for(let k = 0; k < n; k++){
+        const w = vy.wts[base + k], p = (vy.idx[base + k] * dw + x) * 4;
+        r += tmp[p] * w; g += tmp[p+1] * w; b += tmp[p+2] * w; al += tmp[p+3] * w;
+      }
+      const o = orow + x * 4;
+      out[o] = r; out[o+1] = g; out[o+2] = b; out[o+3] = al;
+    }
+    if(report && (y & 63) === 0) report(0.45 + 0.45 * y / dh);
+  }
+  return out;
+}
+
+function boxH(src, dst, w, h, r){
+  const d = r * 2 + 1;
+  for(let y = 0; y < h; y++){
+    const row = y * w * 4;
+    for(let c = 0; c < 3; c++){
+      let sum = 0;
+      for(let i = -r; i <= r; i++){
+        const x = i < 0 ? 0 : (i > w - 1 ? w - 1 : i);
+        sum += src[row + x * 4 + c];
+      }
+      for(let x = 0; x < w; x++){
+        dst[row + x * 4 + c] = sum / d;
+        const xa = Math.min(w - 1, x + r + 1), xs = Math.max(0, x - r);
+        sum += src[row + xa * 4 + c] - src[row + xs * 4 + c];
+      }
+    }
+  }
+}
+
+function boxV(src, dst, w, h, r){
+  const d = r * 2 + 1, stride = w * 4;
+  for(let x = 0; x < w; x++){
+    const col = x * 4;
+    for(let c = 0; c < 3; c++){
+      let sum = 0;
+      for(let i = -r; i <= r; i++){
+        const y = i < 0 ? 0 : (i > h - 1 ? h - 1 : i);
+        sum += src[y * stride + col + c];
+      }
+      for(let y = 0; y < h; y++){
+        dst[y * stride + col + c] = sum / d;
+        const ya = Math.min(h - 1, y + r + 1), ys = Math.max(0, y - r);
+        sum += src[ya * stride + col + c] - src[ys * stride + col + c];
+      }
+    }
+  }
+}
+
+function unsharp(px, w, h, amount, radius, threshold){
+  const n = px.length;
+  const orig = new Float32Array(n);
+  for(let i = 0; i < n; i++) orig[i] = px[i];
+  let a1 = new Float32Array(orig), a2 = new Float32Array(n);
+  for(let pass = 0; pass < 3; pass++){          // box blur 3 รอบ ≈ gaussian
+    boxH(a1, a2, w, h, radius);
+    boxV(a2, a1, w, h, radius);
+  }
+  for(let i = 0; i < n; i += 4){
+    for(let c = 0; c < 3; c++){
+      const o = orig[i + c], dv = o - a1[i + c];
+      px[i + c] = (dv < threshold && dv > -threshold) ? o : o + amount * dv;
+    }
+  }
+}
+
+const WORKER_GLUE = `
+self.onmessage = function(e){
+  var m = e.data;
+  if(m.op === "ping"){ self.postMessage({op:"pong"}); return; }
+  try{
+    var px = new Uint8ClampedArray(m.buf);
+    var out;
+    if(m.sw === m.dw && m.sh === m.dh){
+      out = px;
+    }else{
+      out = resizeRGBA(px, m.sw, m.sh, m.dw, m.dh, 3, function(p){
+        self.postMessage({op:"progress", id:m.id, p:p});
+      });
+    }
+    if(m.amount > 0){
+      self.postMessage({op:"progress", id:m.id, p:0.92});
+      unsharp(out, m.dw, m.dh, m.amount, m.radius, m.threshold);
+    }
+    self.postMessage({op:"done", id:m.id, buf:out.buffer, w:m.dw, h:m.dh}, [out.buffer]);
+  }catch(err){
+    self.postMessage({op:"error", id:m.id, msg:String(err && err.message || err)});
+  }
+};
+`;
+
+/* ---- worker พร้อม fallback มารันบนเธรดหลักถ้าสร้างไม่ได้ (เช่นเปิดจาก file://) ---- */
+const W = {ready:null, worker:null, jobs:new Map(), seq:0, usable:false};
+
+function workerSource(){
+  return [lanczosW, buildWeights, resizeRGBA, boxH, boxV, unsharp]
+    .map(f => f.toString()).join("\n") + "\n" + WORKER_GLUE;
+}
+
+function initWorker(){
+  if(W.ready) return W.ready;
+  W.ready = new Promise(resolve => {
+    let w;
+    try{
+      const url = URL.createObjectURL(new Blob([workerSource()], {type:"text/javascript"}));
+      w = new Worker(url);
+    }catch(_){ resolve(false); return; }
+
+    const timer = setTimeout(() => { try{ w.terminate(); }catch(_){} resolve(false); }, 4000);
+    w.onerror = () => { clearTimeout(timer); try{ w.terminate(); }catch(_){} resolve(false); };
+    w.onmessage = e => {
+      const m = e.data;
+      if(m.op === "pong"){
+        clearTimeout(timer);
+        W.worker = w; W.usable = true;
+        w.onmessage = onWorkerMessage;
+        w.onerror = null;
+        resolve(true);
+        return;
+      }
+    };
+    w.postMessage({op:"ping"});
+  });
+  return W.ready;
+}
+
+function onWorkerMessage(e){
+  const m = e.data, job = W.jobs.get(m.id);
+  if(!job) return;
+  if(m.op === "progress"){ job.onProgress && job.onProgress(m.p); return; }
+  W.jobs.delete(m.id);
+  if(m.op === "error") job.reject(new Error(m.msg));
+  else job.resolve(new ImageData(new Uint8ClampedArray(m.buf), m.w, m.h));
+}
+
+/* ขยาย + เพิ่มความคมด้วย Lanczos คืนค่าเป็น ImageData ขนาด dw×dh */
+async function processPixels(imgData, dw, dh, amount, radius){
+  const msg = {
+    op:"run", id:++W.seq, buf:imgData.data.buffer,
+    sw:imgData.width, sh:imgData.height, dw:dw, dh:dh,
+    amount:amount, radius:radius, threshold:2
+  };
+  const ok = await initWorker();
+  if(ok){
+    return new Promise((resolve, reject) => {
+      W.jobs.set(msg.id, {resolve, reject, onProgress:processPixels.onProgress});
+      W.worker.postMessage(msg, [msg.buf]);
+    });
+  }
+  // เธรดหลัก: บล็อก UI ชั่วครู่ แต่ดีกว่าใช้ไม่ได้เลย
+  await new Promise(r => setTimeout(r, 16));
+  const px = new Uint8ClampedArray(msg.buf);
+  const out = (msg.sw === dw && msg.sh === dh)
+    ? px : resizeRGBA(px, msg.sw, msg.sh, dw, dh, 3, processPixels.onProgress);
+  if(amount > 0) unsharp(out, dw, dh, amount, radius, 2);
+  return new ImageData(out, dw, dh);
+}
+processPixels.onProgress = null;
+
+/* ============================================================
+   เอนจิน AI — Swin2SR ผ่าน transformers.js
+   ============================================================ */
+const TJS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0";
+const AI = {lib:null, pipe:null, key:"", device:""};
+
+async function loadLib(){
+  if(AI.lib) return AI.lib;
+  const lib = await import(/* webpackIgnore: true */ TJS_URL);
+  lib.env.allowLocalModels = false;
+  AI.lib = lib;
+  return lib;
+}
+
+/* มี navigator.gpu ไม่ได้แปลว่าใช้ WebGPU ได้จริง ต้องขอ adapter มาดูก่อน */
+let gpuProbe = null;
+function hasWebGPU(){
+  if(gpuProbe) return gpuProbe;
+  gpuProbe = (async () => {
+    try{
+      if(typeof navigator === "undefined" || !navigator.gpu) return false;
+      return !!(await navigator.gpu.requestAdapter());
+    }catch(_){ return false; }
+  })();
+  return gpuProbe;
+}
+
+async function pickDevice(){
+  if(OPT.device !== "auto") return OPT.device;
+  return (await hasWebGPU()) ? "webgpu" : "wasm";
+}
+
+async function getPipe(model, onStatus){
+  let device = await pickDevice();
+
+  const build = async dev => {
+    const dtype = dev === "webgpu" ? "fp32" : "q8";
+    const key = model.id + "|" + dev + "|" + dtype;
+    if(AI.pipe && AI.key === key) return AI.pipe;
+
+    const lib = await loadLib();
+    if(AI.pipe){ try{ await AI.pipe.dispose(); }catch(_){} AI.pipe = null; AI.key = ""; }
+
+    onStatus && onStatus("โหลดโมเดล…", 0);
+    const seen = new Map();
+    const pipe = await lib.pipeline("image-to-image", model.id, {
+      device: dev, dtype: dtype,
+      progress_callback: p => {
+        if(p.status === "progress" && p.total){
+          seen.set(p.file, p.loaded / p.total);
+          let s = 0, n = 0;
+          seen.forEach(v => { s += v; n++; });
+          onStatus && onStatus("โหลดโมเดล " + Math.round(100 * s / n) + "%", 0);
+        }
+      }
+    });
+    AI.pipe = pipe; AI.key = key; AI.device = dev;
+    return pipe;
+  };
+
+  try{
+    return await build(device);
+  }catch(e){
+    if(device !== "webgpu") throw e;
+    gpuProbe = Promise.resolve(false);       // จำไว้ว่าเครื่องนี้ใช้ WebGPU ไม่ได้
+    syncDevice();
+    onStatus && onStatus("WebGPU ใช้ไม่ได้ สลับไป CPU…", 0);
+    return await build("wasm");
+  }
+}
+
+function tileOrigins(total, tile, overlap){
+  if(total <= tile) return [{p:0, len:total}];
+  const step = Math.max(8, tile - overlap);
+  const list = [];
+  for(let p = 0; p < total; p += step){
+    if(p + tile >= total){ list.push({p:total - tile, len:tile}); break; }
+    list.push({p:p, len:tile});
+  }
+  return list;
+}
+
+/* ขยายด้วยโมเดล คืน ImageData ที่ (w*scale)×(h*scale) */
+async function aiUpscale(imgData, model, onStatus, shouldStop){
+  const pipe = await getPipe(model, onStatus);
+  const s = model.scale;
+  const w = imgData.width, h = imgData.height;
+  const outW = w * s, outH = h * s;
+  if(outW * outH > MAX_PIXELS){
+    throw new Error("โมเดลนี้ขยาย ×" + s + " เสมอ จะได้ " + outW + "×" + outH + " (" + fmtMP(outW * outH) +
+      ") เกินเพดาน 100 MP — ใช้โมเดล ×2 หรือย่อภาพต้นทางลงก่อน");
+  }
+
+  const tile = Math.max(64, Math.min(OPT.tile, Math.max(w, h)));
+  const overlap = Math.max(8, Math.round(tile / 8));
+  const cols = tileOrigins(w, tile, overlap);
+  const rows = tileOrigins(h, tile, overlap);
+  const total = cols.length * rows.length;
+
+  const out = new Uint8ClampedArray(outW * outH * 4);
+  const cv = makeCanvas(1, 1);
+  const cx = cv.getContext("2d", {willReadFrequently:false});
+
+  let prevBottom = 0, n = 0;
+  for(const ry of rows){
+    let prevRight = 0;
+    for(const rx of cols){
+      if(shouldStop && shouldStop()) throw new Error("ยกเลิกแล้ว");
+      cv.width = rx.len; cv.height = ry.len;
+      cx.putImageData(imgData, -rx.p, -ry.p, rx.p, ry.p, rx.len, ry.len);
+
+      const raw = await pipe(cv);
+      const img = Array.isArray(raw) ? raw[0] : raw;
+      const ch = img.channels, rawW = img.width, d = img.data;
+      const ow = Math.min(rx.len * s, rawW), oh = Math.min(ry.len * s, img.height);
+      const ox = rx.p * s, oy = ry.p * s;
+
+      const rampX = Math.max(0, prevRight - ox);
+      const rampY = Math.max(0, prevBottom - oy);
+      for(let y = 0; y < oh; y++){
+        const fy = rampY > 0 ? Math.min(1, (y + 0.5) / rampY) : 1;
+        for(let x = 0; x < ow; x++){
+          const fx = rampX > 0 ? Math.min(1, (x + 0.5) / rampX) : 1;
+          const f = fx * fy, g = 1 - f;
+          const di = ((oy + y) * outW + ox + x) * 4;
+          const si = (y * rawW + x) * ch;
+          out[di]     = out[di]     * g + d[si]     * f;
+          out[di + 1] = out[di + 1] * g + d[si + 1] * f;
+          out[di + 2] = out[di + 2] * g + d[si + 2] * f;
+          out[di + 3] = 255;
+        }
+      }
+      prevRight = ox + ow;
+      n++;
+      onStatus && onStatus("ประมวลผล tile " + n + "/" + total, n / total);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    prevBottom = ry.p * s + ry.len * s;
+  }
+  return new ImageData(out, outW, outH);
+}
+
+/* ============================================================
+   ยูทิลิตี้
+   ============================================================ */
+const $  = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+
+function makeCanvas(w, h){
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return c;
+}
+function fmtMP(px){ return (px / 1e6).toFixed(px < 1e7 ? 1 : 0) + " MP"; }
+function fmtBytes(b){
+  if(b < 1024) return b + " B";
+  if(b < 1048576) return (b / 1024).toFixed(0) + " KB";
+  return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
+}
+function baseName(name){ return name.replace(/\.[^./\\]+$/, ""); }
+function extFor(mime){ return mime === "image/png" ? ".png" : mime === "image/webp" ? ".webp" : ".jpg"; }
+
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+function targetSize(w, h){
+  let dw, dh;
+  if(OPT.target === "x2"){ dw = w * 2; dh = h * 2; }
+  else if(OPT.target === "x4"){ dw = w * 4; dh = h * 4; }
+  else if(OPT.target === "mp"){
+    const k = Math.sqrt(OPT.mp * 1e6 / (w * h));
+    dw = Math.round(w * k); dh = Math.round(h * k);
+  }else{
+    const k = OPT.long / Math.max(w, h);
+    dw = Math.round(w * k); dh = Math.round(h * k);
+  }
+  dw = Math.max(1, Math.round(dw)); dh = Math.max(1, Math.round(dh));
+  if(OPT.upOnly && dw < w) return [w, h];      // ภาพที่ใหญ่พออยู่แล้ว ปล่อยไว้ อย่าย่อ
+  const edge = Math.max(dw, dh);
+  if(edge > MAX_EDGE){ const k = MAX_EDGE / edge; dw = Math.round(dw * k); dh = Math.round(dh * k); }
+  if(dw * dh > MAX_PIXELS){ const k = Math.sqrt(MAX_PIXELS / (dw * dh)); dw = Math.round(dw * k); dh = Math.round(dh * k); }
+  return [Math.max(1, dw), Math.max(1, dh)];
+}
+
+async function decode(file){
+  if(typeof createImageBitmap === "function"){
+    const bmp = await createImageBitmap(file);
+    return bmp;
+  }
+  return await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("อ่านไฟล์ภาพไม่ได้"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function toImageData(src, w, h){
+  const c = makeCanvas(w, h);
+  const cx = c.getContext("2d", {willReadFrequently:true});
+  cx.drawImage(src, 0, 0);
+  return cx.getImageData(0, 0, w, h);
+}
+
+function encode(imgData, mime, quality){
+  const c = makeCanvas(imgData.width, imgData.height);
+  c.getContext("2d").putImageData(imgData, 0, 0);
+  return new Promise((resolve, reject) => {
+    c.toBlob(b => b ? resolve(b) : reject(new Error("บันทึกภาพไม่สำเร็จ — ขนาดอาจใหญ่เกินไป")),
+             mime, mime === "image/png" ? undefined : quality / 100);
+  });
+}
+
+/* ============================================================
+   สถานะแอป
+   ============================================================ */
+const ST = {items:[], sel:-1, running:false, stop:false};
+
+async function addFiles(list){
+  const files = Array.from(list).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(f.name));
+  if(!files.length){ toast("ไม่พบไฟล์ภาพ"); return; }
+  for(const f of files){
+    const it = {
+      name:f.name, file:f, w:0, h:0,
+      srcUrl:URL.createObjectURL(f),
+      status:"", err:"", progress:0,
+      out:null, outUrl:"", outW:0, outH:0, outSize:0
+    };
+    ST.items.push(it);
+    try{
+      const bmp = await decode(f);
+      it.w = bmp.width || bmp.naturalWidth;
+      it.h = bmp.height || bmp.naturalHeight;
+      if(bmp.close) bmp.close();
+    }catch(e){ it.err = "อ่านไฟล์ไม่ได้"; }
+    render();
+  }
+  if(ST.sel < 0 && ST.items.length) ST.sel = 0;
+  render();
+}
+
+function removeItem(i){
+  const it = ST.items[i];
+  if(it.srcUrl) URL.revokeObjectURL(it.srcUrl);
+  if(it.outUrl) URL.revokeObjectURL(it.outUrl);
+  ST.items.splice(i, 1);
+  if(ST.sel >= ST.items.length) ST.sel = ST.items.length - 1;
+  render();
+}
+
+function clearAll(){
+  ST.items.forEach(it => {
+    if(it.srcUrl) URL.revokeObjectURL(it.srcUrl);
+    if(it.outUrl) URL.revokeObjectURL(it.outUrl);
+  });
+  ST.items = []; ST.sel = -1;
+  render();
+}
+
+/* ============================================================
+   ทำงานจริง
+   ============================================================ */
+async function runOne(it){
+  it.err = ""; it.progress = 0;
+  const setStatus = (msg, p) => {
+    const fresh = it.status === "";
+    it.status = msg;
+    if(p != null) it.progress = p;
+    if(fresh) renderQueue(); else touchRow(it);
+  };
+
+  setStatus("อ่านไฟล์…", 0.02);
+  const bmp = await decode(it.file);
+  const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+  it.w = w; it.h = h;
+  let data = toImageData(bmp, w, h);
+  if(bmp.close) bmp.close();
+
+  const [dw, dh] = targetSize(w, h);
+  const amount = (OPT.engine === "ai" ? OPT.sharpAmtAi : OPT.sharpAmt) / 100;
+
+  if(OPT.engine === "ai"){
+    const model = AI_MODELS[OPT.aiModel];
+    data = await aiUpscale(data, model, (m, p) => setStatus(m, 0.05 + 0.8 * (p || 0)), () => ST.stop);
+  }
+
+  if(data.width !== dw || data.height !== dh || amount > 0){
+    setStatus(OPT.engine === "ai" ? "ปรับขนาดสุดท้าย…" : "กำลังขยาย…", OPT.engine === "ai" ? 0.88 : 0.1);
+    processPixels.onProgress = p => {
+      it.progress = OPT.engine === "ai" ? 0.88 + 0.08 * p : 0.1 + 0.8 * p;
+      touchRow(it);
+    };
+    data = await processPixels(data, dw, dh, amount, OPT.sharpRad);
+    processPixels.onProgress = null;
+  }
+
+  setStatus("บันทึกไฟล์…", 0.97);
+  const blob = await encode(data, OPT.fmt, OPT.quality);
+  if(it.outUrl) URL.revokeObjectURL(it.outUrl);
+  it.out = blob;
+  it.outUrl = URL.createObjectURL(blob);
+  it.outW = data.width; it.outH = data.height; it.outSize = blob.size;
+  it.status = ""; it.progress = 1;
+}
+
+async function runAll(){
+  const todo = ST.items.filter(it => !it.out && !it.err);
+  if(!todo.length){ toast("ไม่มีภาพที่ยังไม่ได้ขยาย"); return; }
+  ST.running = true; ST.stop = false;
+  $("runBtn").disabled = true;
+  $("cancelBtn").classList.remove("hide");
+  const t0 = performance.now();
+  let done = 0;
+
+  for(const it of todo){
+    if(ST.stop) break;
+    try{
+      await runOne(it);
+      done++;
+    }catch(e){
+      it.err = String(e && e.message || e);
+      it.status = "";
+      it.progress = 0;
+    }
+    render();
+  }
+
+  ST.running = false;
+  $("cancelBtn").classList.add("hide");
+  render();
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  $("runNote").textContent = ST.stop ? "ยกเลิกแล้ว" : (done ? "ขยาย " + done + " ภาพใน " + secs + " วินาที" : "");
+  if(done && !ST.stop) toast("เสร็จแล้ว " + done + " ภาพ");
+}
+
+function downloadItem(it){
+  if(!it.out) return;
+  const a = document.createElement("a");
+  a.href = it.outUrl;
+  a.download = baseName(it.name) + "_" + it.outW + "x" + it.outH + extFor(OPT.fmt);
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function downloadAll(){
+  const ready = ST.items.filter(it => it.out);
+  for(let i = 0; i < ready.length; i++){
+    downloadItem(ready[i]);
+    await new Promise(r => setTimeout(r, 350));   // เว้นจังหวะ ไม่งั้นเบราว์เซอร์บล็อก
+  }
+  toast("สั่งดาวน์โหลด " + ready.length + " ไฟล์");
+}
+
+/* ============================================================
+   เรนเดอร์
+   ============================================================ */
+function render(){
+  renderQueue();
+  renderMeters();
+  renderSizePreview();
+  renderCompare();
+  const any = ST.items.length > 0;
+  const pending = ST.items.some(it => !it.out && !it.err);
+  $("runBtn").disabled = !pending || ST.running;
+  $("dlAllBtn").disabled = !ST.items.some(it => it.out);
+  $("clearBtn").disabled = !any || ST.running;
+  $("qNote").textContent = any ? ST.items.length + " ไฟล์" : "";
+}
+
+function renderQueue(){
+  const box = $("queue");
+  box.textContent = "";
+  ST.items.forEach((it, i) => {
+    const row = document.createElement("div");
+    row.className = "row" + (i === ST.sel ? " sel" : "");
+    row.onclick = e => {
+      if(e.target.closest("button")) return;
+      ST.sel = i; render();
+    };
+
+    const img = document.createElement("img");
+    img.className = "thumb"; img.src = it.outUrl || it.srcUrl; img.alt = "";
+    row.appendChild(img);
+
+    const meta = document.createElement("div");
+    meta.className = "rmeta";
+    const nm = document.createElement("div");
+    nm.className = "rname"; nm.textContent = it.name;
+    meta.appendChild(nm);
+
+    const dim = document.createElement("div");
+    dim.className = "rdim";
+    if(it.w){
+      const src = document.createElement("s");
+      src.textContent = it.w + "×" + it.h + " (" + fmtMP(it.w * it.h) + ")";
+      dim.appendChild(src);
+      if(it.out){
+        const arrow = document.createElement("span");
+        arrow.textContent = "  →  ";
+        dim.appendChild(arrow);
+        const dst = document.createElement("em");
+        dst.textContent = it.outW + "×" + it.outH + " (" + fmtMP(it.outW * it.outH) + ", " + fmtBytes(it.outSize) + ")";
+        dim.appendChild(dst);
+      }else{
+        const [dw, dh] = it.w ? targetSize(it.w, it.h) : [0, 0];
+        const plan = document.createElement("span");
+        plan.textContent = "  →  " + dw + "×" + dh;
+        plan.style.opacity = ".7";
+        dim.appendChild(plan);
+      }
+    }
+    meta.appendChild(dim);
+
+    it._stat = it._bar = null;
+    if(it.err){
+      const st = document.createElement("div");
+      st.className = "rstat err"; st.textContent = it.err;
+      meta.appendChild(st);
+    }else if(it.status){
+      const st = document.createElement("div");
+      st.className = "rstat"; st.textContent = it.status;
+      meta.appendChild(st);
+      const pr = document.createElement("div");
+      pr.className = "prog";
+      const bar = document.createElement("i");
+      bar.style.width = Math.round(clamp(it.progress, 0, 1) * 100) + "%";
+      pr.appendChild(bar);
+      meta.appendChild(pr);
+      it._stat = st; it._bar = bar;      // อัปเดตตรง ๆ ระหว่างทำงาน ไม่ต้องสร้าง DOM ใหม่ทุกครั้ง
+    }else if(it.out){
+      const st = document.createElement("div");
+      st.className = "rstat ok";
+      const mp = it.outW * it.outH / 1e6;
+      if(it.outW === it.w && it.outH === it.h){
+        st.className = "rstat";
+        st.textContent = "คงขนาดเดิม · ใหญ่ถึงเป้าหมายอยู่แล้ว";
+      }else{
+        st.textContent = "เสร็จ · " + (mp >= 4 ? "ผ่านขั้นต่ำ 4 MP ของ Adobe Stock" : "ยังไม่ถึง 4 MP");
+        if(mp < 4) st.className = "rstat";
+      }
+      meta.appendChild(st);
+    }
+    row.appendChild(meta);
+
+    const act = document.createElement("div");
+    act.className = "ract";
+    if(it.out){
+      const d = document.createElement("button");
+      d.className = "btn btn-sm"; d.textContent = "บันทึก";
+      d.onclick = () => downloadItem(it);
+      act.appendChild(d);
+    }
+    const x = document.createElement("button");
+    x.className = "btn btn-sm btn-ghost"; x.textContent = "✕"; x.title = "เอาออก";
+    x.disabled = ST.running;
+    x.onclick = () => removeItem(i);
+    act.appendChild(x);
+    row.appendChild(act);
+
+    box.appendChild(row);
+  });
+}
+
+/* อัปเดตแค่ข้อความสถานะกับแถบความคืบหน้า — เลี่ยงการวาดคิวใหม่ทั้งก้อนถี่ ๆ */
+function touchRow(it){
+  if(!it._stat || !it._bar){ renderQueue(); return; }
+  it._stat.textContent = it.status;
+  it._bar.style.width = Math.round(clamp(it.progress, 0, 1) * 100) + "%";
+}
+
+function renderMeters(){
+  $("mCount").textContent = ST.items.length;
+  $("mDone").textContent = ST.items.filter(it => it.out).length;
+  const it = ST.items[ST.sel];
+  const box = $("mMPBox");
+  box.className = "meter";
+  if(!it || !it.w){ $("mMP").textContent = "—"; return; }
+  const [dw, dh] = it.out ? [it.outW, it.outH] : targetSize(it.w, it.h);
+  const mp = dw * dh / 1e6;
+  $("mMP").textContent = mp.toFixed(mp < 10 ? 1 : 0);
+  box.classList.add(mp >= 4 ? "is-ok" : "is-warn");
+}
+
+function renderSizePreview(){
+  const el = $("sizePreview");
+  const it = ST.items[ST.sel];
+  if(!it || !it.w){ el.textContent = "ยังไม่ได้เลือกภาพ"; el.className = "notice info"; return; }
+  const [dw, dh] = targetSize(it.w, it.h);
+  const mp = dw * dh / 1e6;
+
+  if(dw === it.w && dh === it.h){
+    el.className = "notice info";
+    el.textContent = it.w + "×" + it.h + " (" + mp.toFixed(mp < 10 ? 1 : 0) +
+      " MP) — ใหญ่ถึงเป้าหมายอยู่แล้ว จะคงขนาดเดิมไว้";
+    return;
+  }
+
+  const factor = (dw / it.w).toFixed(2).replace(/\.?0+$/, "");
+  el.className = "notice " + (mp >= 4 ? "info" : "warn");
+  el.textContent = it.w + "×" + it.h + "  →  " + dw + "×" + dh +
+    "  (×" + factor + ", " + mp.toFixed(mp < 10 ? 1 : 0) + " MP)" +
+    (mp >= 4 ? "" : " — ยังไม่ถึงขั้นต่ำ 4 MP ของ Adobe Stock");
+
+  if(OPT.engine === "ai"){
+    const s = AI_MODELS[OPT.aiModel].scale;
+    if(dw > it.w * s){
+      el.className = "notice warn";
+      el.textContent += "  โมเดลขยายได้สูงสุด ×" + s + " ส่วนที่เกินจะเป็น Lanczos";
+    }
+  }
+}
+
+/* ---- แผงเทียบก่อน/หลัง ---- */
+function renderCompare(){
+  const it = ST.items[ST.sel];
+  const has = it && it.out;
+  $("cmpEmpty").classList.toggle("hide", !!has);
+  $("cmpBody").classList.toggle("hide", !has);
+  if(!has){ $("cmpMeta").textContent = ""; return; }
+
+  $("imgBefore").src = it.srcUrl;
+  $("imgAfter").src = it.outUrl;
+  $("cmpMeta").textContent = it.name + " · " + it.outW + "×" + it.outH + " · " + fmtBytes(it.outSize);
+  layoutCompare();
+  applySlider();
+}
+
+function layoutCompare(){
+  const it = ST.items[ST.sel];
+  if(!it || !it.out) return;
+  const stage = $("cmpStage"), wrap = $("cmpWrap");
+  const avail = Math.max(200, wrap.clientWidth || 600);
+  let w;
+  if(OPT.zoom === "fit"){
+    w = Math.min(avail, it.outW);
+    stage.classList.remove("px");
+  }else{
+    const z = parseFloat(OPT.zoom);
+    w = it.outW * z;
+    stage.classList.toggle("px", z >= 2);
+  }
+  const h = Math.round(w * it.outH / it.outW);
+  stage.style.width = Math.round(w) + "px";
+  stage.style.height = h + "px";
+}
+
+function applySlider(){
+  const v = parseFloat($("cmpSlider").value);
+  $("imgAfter").style.clipPath = "inset(0 0 0 " + v + "%)";
+  $("cmpLine").style.left = v + "%";
+}
+
+/* ============================================================
+   ผูกอีเวนต์
+   ============================================================ */
+function seg(id, key, after){
+  const box = $(id);
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]");
+    if(!b) return;
+    box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    OPT[key] = b.dataset.v;
+    after && after(b.dataset.v);
+    save();
+  });
+}
+
+function syncEngine(){
+  const ai = OPT.engine === "ai";
+  $("fastOpts").classList.toggle("hide", ai);
+  $("aiOpts").classList.toggle("hide", !ai);
+  $("engineHint").textContent = ai
+    ? "โครงข่ายประสาทเทียม เดารายละเอียดที่หายไปกลับมา ครั้งแรกต้องโหลดโมเดลจากอินเทอร์เน็ต"
+    : "คณิตศาสตร์ล้วน คมกว่าการยืดภาพธรรมดามาก ทำงานทันที ออฟไลน์ได้ ไม่ต้องโหลดอะไรเพิ่ม";
+  renderSizePreview();
+}
+
+function syncTarget(){
+  $("fMP").classList.toggle("hide", OPT.target !== "mp");
+  $("fLong").classList.toggle("hide", OPT.target !== "long");
+  // ×2/×4 ไม่มีวันย่อภาพอยู่แล้ว ตัวเลือกนี้เลยไม่มีความหมาย
+  $("upOnly").parentNode.classList.toggle("hide", OPT.target === "x2" || OPT.target === "x4");
+  render();
+}
+
+function syncDevice(){
+  hasWebGPU().then(has => {
+    let msg;
+    if(OPT.device === "webgpu") msg = has ? "บังคับใช้ WebGPU" : "บังคับใช้ WebGPU แต่เครื่องนี้ขอ GPU adapter ไม่ได้ จะพลาดตอนเริ่มขยาย";
+    else if(OPT.device === "wasm") msg = "บังคับใช้ CPU (wasm) ช้ากว่ามาก ใช้เมื่อ WebGPU มีปัญหา";
+    else msg = has ? "เจอ WebGPU จะใช้ GPU — เร็วกว่า CPU หลายเท่า"
+                   : "เครื่องนี้ใช้ WebGPU ไม่ได้ จะใช้ CPU (wasm) ซึ่งช้ากว่ามาก แนะนำ Chrome หรือ Edge รุ่นใหม่";
+    $("deviceHint").textContent = msg;
+  });
+}
+
+function syncAiModel(){
+  const m = AI_MODELS[OPT.aiModel];
+  $("aiModelHint").textContent = m.hint + " · ดาวน์โหลดครั้งแรก ~" + m.mb + " MB (เบราว์เซอร์แคชไว้ให้)";
+  renderSizePreview();
+}
+
+function bind(){
+  // เอนจิน
+  seg("segEngine", "engine", syncEngine);
+  seg("segDevice", "device", syncDevice);
+  seg("segTarget", "target", syncTarget);
+  seg("segFmt", "fmt", () => { $("fQuality").classList.toggle("hide", OPT.fmt === "image/png"); });
+  seg("segZoom", "zoom", () => { layoutCompare(); });
+
+  const modelSel = $("aiModel");
+  Object.keys(AI_MODELS).forEach(k => {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = AI_MODELS[k].label;
+    modelSel.appendChild(o);
+  });
+  modelSel.value = OPT.aiModel;
+  modelSel.onchange = () => { OPT.aiModel = modelSel.value; syncAiModel(); save(); };
+
+  const rng = (id, key, label, fmt) => {
+    const el = $(id);
+    el.value = OPT[key];
+    const upd = () => {
+      OPT[key] = parseFloat(el.value);
+      if(label) $(label).textContent = fmt(OPT[key]);
+      save();
+    };
+    el.addEventListener("input", () => { upd(); if(id === "quality" || id.indexOf("sharp") === 0) return; render(); });
+    upd();
+  };
+  rng("sharpAmt",   "sharpAmt",   "vSharp",   v => v + "%");
+  rng("sharpRad",   "sharpRad",   "vRad",     v => v + " px");
+  rng("sharpAmtAi", "sharpAmtAi", "vSharpAi", v => v + "%");
+  rng("aiTile",     "tile",       "vTile",    v => v + " px");
+  rng("quality",    "quality",    "vQ",       v => String(v));
+
+  $("mpVal").addEventListener("input", () => {
+    OPT.mp = clamp(parseFloat($("mpVal").value) || 4, 0.1, 100);
+    $("segMP").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(parseFloat(b.dataset.v) === OPT.mp)));
+    render(); save();
+  });
+  $("segMP").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if(!b) return;
+    OPT.mp = parseFloat(b.dataset.v);
+    $("mpVal").value = OPT.mp;
+    $("segMP").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render(); save();
+  });
+  const syncLongPresets = () => $("segLong").querySelectorAll("button")
+    .forEach(b => b.setAttribute("aria-pressed", String(parseFloat(b.dataset.v) === OPT.long)));
+  $("longVal").addEventListener("input", () => {
+    OPT.long = clamp(parseFloat($("longVal").value) || 4000, 64, MAX_EDGE);
+    syncLongPresets();
+    render(); save();
+  });
+  $("segLong").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if(!b) return;
+    OPT.long = parseFloat(b.dataset.v);
+    $("longVal").value = OPT.long;
+    syncLongPresets();
+    render(); save();
+  });
+
+  $("upOnly").addEventListener("change", () => {
+    OPT.upOnly = $("upOnly").checked;
+    render(); save();
+  });
+
+  // ไฟล์
+  const drop = $("drop"), fileInput = $("file");
+  fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.add("over");
+  }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.remove("over");
+  }));
+  drop.addEventListener("drop", e => {
+    if(e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => e.preventDefault());
+  window.addEventListener("paste", e => {
+    const items = e.clipboardData && e.clipboardData.files;
+    if(items && items.length) addFiles(items);
+  });
+
+  // ปุ่ม
+  $("runBtn").onclick = runAll;
+  $("cancelBtn").onclick = () => { ST.stop = true; toast("จะหยุดหลังจบภาพปัจจุบัน"); };
+  $("dlAllBtn").onclick = downloadAll;
+  $("clearBtn").onclick = clearAll;
+  $("dlOneBtn").onclick = () => { const it = ST.items[ST.sel]; if(it) downloadItem(it); };
+
+  // เทียบภาพ
+  $("cmpSlider").addEventListener("input", applySlider);
+  window.addEventListener("resize", layoutCompare);
+
+  // ธีม
+  $("themeBtn").onclick = () => {
+    const order = ["auto", "light", "dark"];
+    const cur = localStorage.getItem("upscaler.theme") || "auto";
+    applyTheme(order[(order.indexOf(cur) + 1) % 3]);
+  };
+}
+
+function applyTheme(v){
+  localStorage.setItem("upscaler.theme", v);
+  if(v === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", v);
+  $("themeBtn").textContent = "ธีม: " + (v === "auto" ? "อัตโนมัติ" : v === "light" ? "สว่าง" : "มืด");
+}
+
+/* ขึ้น v2 ตอนเปลี่ยนค่าตั้งต้นเป็น "ด้านยาว 4000" — ของเก่าที่เซฟไว้จะไม่ทับค่าใหม่ */
+const OPT_KEY = "upscaler.opt.v2";
+
+function save(){
+  try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); }catch(_){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(OPT_KEY);
+    if(raw) Object.assign(OPT, JSON.parse(raw));
+    localStorage.removeItem("upscaler.opt");
+  }catch(_){}
+  // ซิงก์ค่าเข้าหน้าจอ
+  const setSeg = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+  setSeg("segEngine", OPT.engine);
+  setSeg("segDevice", OPT.device);
+  setSeg("segTarget", OPT.target);
+  setSeg("segFmt", OPT.fmt);
+  setSeg("segZoom", OPT.zoom);
+  setSeg("segMP", OPT.mp);
+  setSeg("segLong", OPT.long);
+  $("mpVal").value = OPT.mp;
+  $("longVal").value = OPT.long;
+  $("upOnly").checked = !!OPT.upOnly;
+  $("fQuality").classList.toggle("hide", OPT.fmt === "image/png");
+}
+
+function init(){
+  bind();
+  load();
+  applyTheme(localStorage.getItem("upscaler.theme") || "auto");
+  syncEngine(); syncDevice(); syncAiModel(); syncTarget();
+
+  const offline = location.protocol === "file:";
+  $("aiNote").textContent = offline
+    ? "หน้านี้เปิดจากไฟล์ในเครื่อง โหมด AI ต้องต่อเน็ตเพื่อโหลดโมเดลครั้งแรก ถ้าโหลดไม่ผ่านให้เสิร์ฟผ่าน http แทน แล้วค่อยลองใหม่"
+    : "โมเดลถูกดาวน์โหลดมารันในเบราว์เซอร์ ภาพไม่ได้ถูกส่งออกไปไหน ครั้งแรกจะช้าเพราะต้องโหลดโมเดล ครั้งต่อไปใช้จากแคช";
+
+  render();
+  initWorker();   // อุ่นเครื่อง worker ไว้ล่วงหน้า
+}
+
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+</script>
