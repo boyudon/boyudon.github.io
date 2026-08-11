@@ -279,9 +279,9 @@ input[type=range]{width:100%;accent-color:var(--accent);background:none;border:0
             <p class="hint" id="deviceHint"></p>
           </div>
           <div class="f">
-            <label>ขนาด tile <b id="vTile">256 px</b></label>
-            <input type="range" id="aiTile" min="64" max="512" step="64" value="256">
-            <p class="hint">ภาพถูกซอยเป็นสี่เหลี่ยมแล้วต่อกลับ tile เล็กลง = กินแรมน้อยลงแต่ช้าลง</p>
+            <label>ขนาด tile สูงสุด <b id="vTile">128 px</b></label>
+            <input type="range" id="aiTile" min="64" max="512" step="64" value="128">
+            <p class="hint">ภาพถูกซอยเป็นสี่เหลี่ยมแล้วต่อกลับ tile เล็กลง = กินแรมน้อยลงแต่ช้าลง ค่านี้เป็นเพดาน ของจริงจะถูกลดให้ตามตัวประมวลผลกับโมเดล และถ้าแรมไม่พอระบบจะหั่นเล็กลงแล้วเริ่มใหม่ให้เอง</p>
           </div>
           <div class="f">
             <label>ความคมหลังขยาย <b id="vSharpAi">0%</b></label>
@@ -413,7 +413,7 @@ input[type=range]{width:100%;accent-color:var(--accent);background:none;border:0
 const OPT = {
   engine:"fast",
   sharpAmt:40, sharpRad:1, sharpAmtAi:0,
-  aiModel:"x2-classical", device:"auto", tile:256,
+  aiModel:"x2-classical", device:"auto", tile:128,
   target:"long", mp:4, long:4000, upOnly:true,
   fmt:"image/jpeg", quality:92,
   zoom:"fit"
@@ -711,7 +711,7 @@ async function getPipe(model, onStatus){
       }
     });
     AI.pipe = pipe; AI.key = key; AI.device = dev;
-    return pipe;
+    return AI.pipe;      // คืนตัวที่แคชไว้เสมอ ทั้งสองทางจะได้เป็นอ็อบเจ็กต์เดียวกัน
   };
 
   try{
@@ -736,9 +736,25 @@ function tileOrigins(total, tile, overlap){
   return list;
 }
 
-/* ขยายด้วยโมเดล คืน ImageData ที่ (w*scale)×(h*scale) */
+/* Swin2SR กินแรมโตเร็วตามพื้นที่ tile และรุ่น ×4 กินหนักกว่า ×2 หลายเท่า
+   ค่าที่ผู้ใช้ตั้งจึงเป็นแค่เพดาน ของจริงถูกกดลงตามว่ารันบนอะไร */
+function tileCap(device, scale){
+  if(device === "webgpu") return scale >= 4 ? 128 : 256;
+  return scale >= 4 ? 64 : 128;
+}
+
+function isOOM(e){
+  return /bad_alloc|out of memory|OrtRun|allocat|\bOOM\b|Aborted/i.test(String(e && (e.message || e)));
+}
+
+async function resetPipe(){
+  if(AI.pipe){ try{ await AI.pipe.dispose(); }catch(_){} }
+  AI.pipe = null; AI.key = "";
+}
+
+/* ขยายด้วยโมเดล คืน ImageData ที่ (w*scale)×(h*scale)
+   ถ้าหน่วยความจำไม่พอจะหั่น tile ให้เล็กลงแล้วเริ่มใหม่เองจนกว่าจะไหว */
 async function aiUpscale(imgData, model, onStatus, shouldStop){
-  const pipe = await getPipe(model, onStatus);
   const s = model.scale;
   const w = imgData.width, h = imgData.height;
   const outW = w * s, outH = h * s;
@@ -747,7 +763,34 @@ async function aiUpscale(imgData, model, onStatus, shouldStop){
       ") เกินเพดาน 100 MP — ใช้โมเดล ×2 หรือย่อภาพต้นทางลงก่อน");
   }
 
-  const tile = Math.max(64, Math.min(OPT.tile, Math.max(w, h)));
+  await getPipe(model, onStatus);                 // โหลดโมเดลก่อน จะได้รู้ว่ารันบนอะไรจริง ๆ
+  const cap = tileCap(AI.device, s);
+  let tile = Math.max(64, Math.min(OPT.tile, cap, Math.max(w, h)));
+
+  for(;;){
+    try{
+      return await aiUpscaleTiled(imgData, model, tile, onStatus, shouldStop);
+    }catch(e){
+      if(shouldStop && shouldStop()) throw e;
+      if(!isOOM(e)) throw e;
+      if(tile <= 64){
+        throw new Error("หน่วยความจำไม่พอแม้ซอย tile เหลือ 64 px แล้ว — " +
+          (AI.device === "webgpu" ? "ลองสลับตัวประมวลผลไป CPU, " : "") +
+          "ใช้โมเดล ×2 แทน ×4, ย่อภาพต้นทางลงก่อน หรือปิดแท็บอื่นแล้วลองใหม่");
+      }
+      tile = Math.max(64, Math.floor(tile / 16) * 8);
+      onStatus && onStatus("หน่วยความจำไม่พอ ลด tile เหลือ " + tile + " px แล้วเริ่มใหม่", 0);
+      await resetPipe();                          // คืนหน่วยความจำที่ session เดิมจองไว้
+    }
+  }
+}
+
+async function aiUpscaleTiled(imgData, model, tile, onStatus, shouldStop){
+  const pipe = await getPipe(model, onStatus);
+  const s = model.scale;
+  const w = imgData.width, h = imgData.height;
+  const outW = w * s, outH = h * s;
+
   const overlap = Math.max(8, Math.round(tile / 8));
   const cols = tileOrigins(w, tile, overlap);
   const rows = tileOrigins(h, tile, overlap);
@@ -788,7 +831,7 @@ async function aiUpscale(imgData, model, onStatus, shouldStop){
       }
       prevRight = ox + ow;
       n++;
-      onStatus && onStatus("ประมวลผล tile " + n + "/" + total, n / total);
+      onStatus && onStatus("ประมวลผล tile " + n + "/" + total + " (" + tile + " px)", n / total);
       await new Promise(r => setTimeout(r, 0));
     }
     prevBottom = ry.p * s + ry.len * s;
@@ -1371,8 +1414,9 @@ function applyTheme(v){
   $("themeBtn").textContent = "ธีม: " + (v === "auto" ? "อัตโนมัติ" : v === "light" ? "สว่าง" : "มืด");
 }
 
-/* ขึ้น v2 ตอนเปลี่ยนค่าตั้งต้นเป็น "ด้านยาว 4000" — ของเก่าที่เซฟไว้จะไม่ทับค่าใหม่ */
-const OPT_KEY = "upscaler.opt.v2";
+/* ขึ้นเวอร์ชันทุกครั้งที่เปลี่ยนค่าตั้งต้น ไม่งั้นของที่เซฟไว้จะทับค่าใหม่
+   v2 = ด้านยาว 4000 · v3 = tile ตั้งต้น 128 px (256 ทำแรมแตกบนหลายเครื่อง) */
+const OPT_KEY = "upscaler.opt.v3";
 
 function save(){
   try{ localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); }catch(_){}
@@ -1382,6 +1426,7 @@ function load(){
     const raw = localStorage.getItem(OPT_KEY);
     if(raw) Object.assign(OPT, JSON.parse(raw));
     localStorage.removeItem("upscaler.opt");
+    localStorage.removeItem("upscaler.opt.v2");
   }catch(_){}
   // ซิงก์ค่าเข้าหน้าจอ
   const setSeg = (id, v) => $(id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
