@@ -1,0 +1,1711 @@
+<meta charset="utf-8">
+<title>Boyudon Video Upscaler — ขยายวิดีโอเป็น 4K ในเบราว์เซอร์</title>
+
+<style>
+:root{
+  --bg:#e9ebef;
+  --surface:#ffffff;
+  --surface-2:#f3f4f7;
+  --surface-3:#e4e7ec;
+  --line:#d3d8e0;
+  --line-strong:#bcc3cd;
+  --ink:#191c22;
+  --ink-2:#535a66;
+  --ink-3:#858d9a;
+  --accent:#a85410;
+  --accent-ink:#8a4409;
+  --accent-soft:#fbeeddaa;
+  --on-accent:#ffffff;
+  --ok:#2c7a52;
+  --ok-soft:#e2f2e9;
+  --warn:#9a6a08;
+  --warn-soft:#faf0d8;
+  --crit:#ab332a;
+  --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+
+  --font-ui:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,"Noto Sans Thai","Leelawadee UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121419; --surface:#1a1d23; --surface-2:#21242c; --surface-3:#282c35;
+    --line:#2e333c; --line-strong:#3d434e;
+    --ink:#e7eaf0; --ink-2:#a2aab7; --ink-3:#6e7683;
+    --accent:#e79a4a; --accent-ink:#f0ad66; --accent-soft:#2b2117; --on-accent:#1a1206;
+    --ok:#5cb387; --ok-soft:#17271f; --warn:#d5a343; --warn-soft:#2a2415;
+    --crit:#e0776a; --crit-soft:#2c1a18;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121419; --surface:#1a1d23; --surface-2:#21242c; --surface-3:#282c35;
+  --line:#2e333c; --line-strong:#3d434e;
+  --ink:#e7eaf0; --ink-2:#a2aab7; --ink-3:#6e7683;
+  --accent:#e79a4a; --accent-ink:#f0ad66; --accent-soft:#2b2117; --on-accent:#1a1206;
+  --ok:#5cb387; --ok-soft:#17271f; --warn:#d5a343; --warn-soft:#2a2415;
+  --crit:#e0776a; --crit-soft:#2c1a18;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+:root[data-theme="light"]{
+  --bg:#e9ebef; --surface:#ffffff; --surface-2:#f3f4f7; --surface-3:#e4e7ec;
+  --line:#d3d8e0; --line-strong:#bcc3cd;
+  --ink:#191c22; --ink-2:#535a66; --ink-3:#858d9a;
+  --accent:#a85410; --accent-ink:#8a4409; --accent-soft:#fbeeddaa; --on-accent:#ffffff;
+  --ok:#2c7a52; --ok-soft:#e2f2e9; --warn:#9a6a08; --warn-soft:#faf0d8;
+  --crit:#ab332a; --crit-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,25,35,.06), 0 8px 24px -12px rgba(20,25,35,.18);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-ui); font-size:15px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 96px}
+
+/* ---------- header ---------- */
+.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%)}
+.top-in{max-width:1240px;margin:0 auto;padding:22px 20px 20px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.brand{flex:1 1 320px;min-width:0}
+.eyebrow{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);display:flex;align-items:center;gap:8px;margin-bottom:6px;
+}
+.eyebrow::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.45;max-width:220px}
+h1{margin:0;font-family:var(--font-mono);font-weight:600;font-size:clamp(20px,3vw,27px);letter-spacing:-.015em;text-wrap:balance}
+h1 span{display:block;color:var(--ink-3);font-weight:400;font-size:.6em;letter-spacing:0;margin-top:2px}
+.sub{margin:6px 0 0;color:var(--ink-2);font-size:13.5px;max-width:66ch}
+.meters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:7px 12px 8px;min-width:104px;box-shadow:var(--shadow)}
+.meter b{display:block;font-family:var(--font-mono);font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.meter small{display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-top:1px}
+.meter.is-ok b{color:var(--ok)} .meter.is-warn b{color:var(--warn)} .meter.is-crit b{color:var(--crit)}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:308px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media (max-width:940px){.cols{grid-template-columns:1fr}}
+.col-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+@media (max-width:940px){.col-side{position:static}}
+.col-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.card > h2{
+  margin:0;padding:11px 16px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:8px;
+}
+.card > h2 em{margin-left:auto;font-style:normal;font-size:9.5px;letter-spacing:.1em;color:var(--ink-3)}
+.pad{padding:14px 16px}
+.fields{display:flex;flex-direction:column;gap:13px}
+.f label{
+  display:flex;align-items:baseline;gap:8px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-2);margin-bottom:5px;
+}
+.f label i{font-style:normal;font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:11.5px;color:var(--ink-3)}
+.f label b{margin-left:auto;font-weight:500;color:var(--accent);font-size:10px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.hint{margin:6px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.hint code{font-family:var(--font-mono);font-size:11px;background:var(--surface-3);padding:1px 4px;border-radius:3px}
+
+input[type=text],input[type=number],textarea,select{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r);padding:8px 10px;color:var(--ink);
+}
+input:hover,textarea:hover,select:hover{border-color:var(--line-strong)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+input[type=range]{width:100%;accent-color:var(--accent);background:none;border:0;padding:0}
+
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer;line-height:1.4}
+.chk input{width:auto;flex:none;margin:0;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--accent)}
+.chk:hover{color:var(--ink)}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface-2)}
+.seg button{
+  flex:1;border:0;background:transparent;padding:7px 6px;cursor:pointer;font-size:12.5px;
+  color:var(--ink-2);border-right:1px solid var(--line);min-width:0;
+}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--surface-3);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.seg.sm button{font-size:11.5px;padding:6px 4px}
+.seg.wrap2{flex-wrap:wrap}
+.seg.wrap2 button{flex:1 1 30%}
+
+.btn{border:1px solid var(--line-strong);background:var(--surface-2);border-radius:var(--r);padding:8px 14px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{background:var(--surface-3)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* ---------- drop ---------- */
+.drop{
+  display:block;margin:16px;border:1.5px dashed var(--line-strong);border-radius:10px;
+  padding:26px 18px;text-align:center;color:var(--ink-2);cursor:pointer;
+  background:var(--surface-2);transition:border-color .12s,background .12s,color .12s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.drop.compact{padding:10px 14px;margin:12px 16px 0}
+.drop.compact b{font-size:12.5px;display:inline;margin:0}
+.drop.compact small{display:none}
+.drop b{display:block;font-size:14.5px;color:var(--ink);margin-bottom:3px;font-weight:600}
+.drop:hover b,.drop.over b{color:var(--accent-ink)}
+.drop small{font-size:12.5px;color:var(--ink-3)}
+.drop input{display:none}
+
+.bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
+.bar .grow{flex:1;min-width:8px}
+.bar .note{font-size:12px;color:var(--ink-3)}
+
+.prog{height:4px;background:var(--surface-3);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .15s}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+}
+.badge.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.badge.crit{background:var(--crit-soft);border-color:var(--crit);color:var(--crit)}
+
+.notice{margin:0;padding:9px 12px;border-radius:var(--r);font-size:12px;line-height:1.5;border:1px solid var(--line)}
+.notice.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.notice.crit{background:var(--crit-soft);border-color:var(--crit);color:var(--crit)}
+.notice.info{background:var(--surface-2);color:var(--ink-2)}
+
+/* ---------- media ---------- */
+.stage{background:#0c0d10;display:flex;align-items:center;justify-content:center;min-height:220px;position:relative;overflow:hidden}
+.stage video,.stage canvas{max-width:100%;max-height:min(58vh,540px);display:block;background:#000}
+.stage .ph{color:#6e7683;font-size:13px;padding:48px 20px;text-align:center}
+.stage-tag{
+  position:absolute;top:8px;left:8px;font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  background:rgba(0,0,0,.62);color:#fff;padding:3px 7px;border-radius:4px;pointer-events:none;
+}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
+.kv dt{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);align-self:center}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.kv dd b{font-weight:600}
+
+.logbox{
+  font-family:var(--font-mono);font-size:11.5px;line-height:1.6;color:var(--ink-2);
+  background:var(--surface-2);border-top:1px solid var(--line);
+  max-height:200px;overflow:auto;padding:10px 16px;white-space:pre-wrap;word-break:break-word;
+}
+.logbox:empty{display:none}
+.logbox .e{color:var(--crit)}
+.logbox .w{color:var(--warn)}
+.logbox .g{color:var(--ok)}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);
+  background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;
+  font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.18s;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hide{display:none !important}
+</style>
+
+<div class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="eyebrow">Boyudon tools · video upscaler</div>
+      <h1>ขยายวิดีโอเป็น 4K<span>Lanczos บน GPU + WebCodecs — ไฟล์ไม่ถูกอัปโหลดไปไหน ทุกอย่างรันในเครื่องนี้</span></h1>
+      <p class="sub">ลากไฟล์วิดีโอลงมา เลือกความละเอียดปลายทาง แล้วกดเริ่ม ระบบจะถอดทีละเฟรม ขยายด้วย Lanczos3 บนการ์ดจอ เพิ่มความคมแบบ CAS แล้วเข้ารหัสใหม่เป็น MP4/WebM ให้ดาวน์โหลด</p>
+    </div>
+    <div class="meters">
+      <div class="meter"><b id="mFrames">—</b><small>เฟรม</small></div>
+      <div class="meter"><b id="mSpeed">—</b><small>fps ที่ทำได้</small></div>
+      <div class="meter"><b id="mSize">—</b><small>ขนาดไฟล์</small></div>
+      <button class="btn btn-ghost btn-sm" id="themeBtn" title="สลับธีม">ธีม: อัตโนมัติ</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="cols">
+
+  <aside class="col-side">
+    <section class="card">
+      <h2>ความละเอียดปลายทาง</h2>
+      <div class="pad fields">
+        <div class="f">
+          <div class="seg sm wrap2" id="segRes">
+            <button data-v="3840" aria-pressed="true">4K UHD</button>
+            <button data-v="4096" aria-pressed="false">DCI 4K</button>
+            <button data-v="2560" aria-pressed="false">1440p</button>
+            <button data-v="1920" aria-pressed="false">1080p</button>
+            <button data-v="x2" aria-pressed="false">×2</button>
+            <button data-v="custom" aria-pressed="false">กำหนดเอง</button>
+          </div>
+        </div>
+        <div class="f hide" id="fCustom">
+          <label>ความกว้าง <b>px</b></label>
+          <input type="number" id="customW" min="64" max="8192" step="2" value="3840">
+        </div>
+        <div class="f">
+          <label>กรอบภาพ</label>
+          <div class="seg sm" id="segFit">
+            <button data-v="ar" aria-pressed="true">ตามสัดส่วนเดิม</button>
+            <button data-v="fit" aria-pressed="false">ใส่ขอบดำ</button>
+            <button data-v="cover" aria-pressed="false">ครอปเต็ม</button>
+          </div>
+          <p class="hint" id="fitHint">ความกว้างได้ตามที่เลือก ความสูงคำนวณตามสัดส่วนเดิม ไม่มีขอบดำ ไม่โดนครอป</p>
+        </div>
+        <div class="f">
+          <label>เฟรมเรตขาออก <b id="vFps">ตามต้นฉบับ</b></label>
+          <div class="seg sm wrap2" id="segFps">
+            <button data-v="src" aria-pressed="true">ต้นฉบับ</button>
+            <button data-v="24" aria-pressed="false">24</button>
+            <button data-v="25" aria-pressed="false">25</button>
+            <button data-v="30" aria-pressed="false">30</button>
+            <button data-v="50" aria-pressed="false">50</button>
+            <button data-v="60" aria-pressed="false">60</button>
+          </div>
+          <p class="hint">ขาออกเป็นเฟรมเรตคงที่เสมอ ถ้าตั้งสูงกว่าต้นฉบับจะได้เฟรมซ้ำ ไม่ได้ทำ interpolation</p>
+        </div>
+        <p class="notice info" id="sizePreview">ยังไม่ได้เลือกไฟล์</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>คุณภาพภาพ</h2>
+      <div class="pad fields">
+        <div class="f">
+          <label>วิธีขยาย</label>
+          <div class="seg sm" id="segKernel">
+            <button data-v="lanczos" aria-pressed="true">Lanczos3</button>
+            <button data-v="bicubic" aria-pressed="false">Bicubic</button>
+          </div>
+          <p class="hint">Lanczos3 คมกว่าแต่มีโอกาสเกิดขอบเรือง (ringing) บนภาพคอนทราสต์จัด</p>
+        </div>
+        <div class="f">
+          <label>ความคม <b id="vSharp">35%</b></label>
+          <input type="range" id="sharpAmt" min="0" max="100" step="5" value="35">
+          <p class="hint">CAS แบบเดียวกับที่ใช้ในเกม เพิ่มคมตามคอนทราสต์เฉพาะจุด ไม่สร้างขอบขาวเหมือน unsharp mask</p>
+        </div>
+        <label class="chk"><input type="checkbox" id="hiPrec" checked> ประมวลผลกลางทางแบบ 16-bit</label>
+        <p class="hint" style="margin-top:-6px">เก็บค่าที่เกินช่วง 0–1 ระหว่างสองพาสของ Lanczos ไม่ให้ไฮไลต์แบน ปิดได้ถ้าการ์ดจอไม่รองรับ</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ไฟล์ขาออก</h2>
+      <div class="pad fields">
+        <div class="f">
+          <label>โคเดก</label>
+          <select id="codecSel"></select>
+          <p class="hint" id="codecHint">กำลังตรวจว่าเครื่องนี้เข้ารหัสอะไรได้บ้าง…</p>
+        </div>
+        <div class="f">
+          <label>บิตเรต <b id="vBr">—</b></label>
+          <div class="seg sm" id="segQ">
+            <button data-v="0.24" aria-pressed="false">สูงมาก</button>
+            <button data-v="0.15" aria-pressed="true">สูง</button>
+            <button data-v="0.09" aria-pressed="false">กลาง</button>
+            <button data-v="man" aria-pressed="false">ระบุเอง</button>
+          </div>
+          <input type="number" id="brVal" class="hide" min="1" max="400" step="1" value="40" style="margin-top:8px">
+        </div>
+        <div class="f">
+          <label>ระยะคีย์เฟรม <b id="vGop">2 วิ</b></label>
+          <input type="range" id="gop" min="1" max="10" step="1" value="2">
+        </div>
+        <label class="chk"><input type="checkbox" id="keepAudio" checked> เก็บเสียงไว้ด้วย</label>
+        <label class="chk"><input type="checkbox" id="hwPref" checked> ใช้ตัวเข้ารหัสของการ์ดจอถ้ามี</label>
+        <label class="chk" id="fsRow"><input type="checkbox" id="fsSave"> เขียนลงไฟล์โดยตรง (ไฟล์ยาวไม่กินแรม)</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>การถอดเฟรม</h2>
+      <div class="pad fields">
+        <div class="f">
+          <div class="seg sm" id="segRead">
+            <button data-v="seek" aria-pressed="true">แม่นทุกเฟรม</button>
+            <button data-v="play" aria-pressed="false">เร็ว (เล่นจริง)</button>
+          </div>
+          <p class="hint" id="readHint">กระโดดไปทีละเฟรมแล้วอ่านค่า ช้ากว่าแต่ไม่มีเฟรมหาย เหมาะกับงานส่งจริง</p>
+        </div>
+        <label class="chk"><input type="checkbox" id="showPrev" checked> แสดงภาพระหว่างทำงาน</label>
+      </div>
+    </section>
+  </aside>
+
+  <main class="col-main">
+    <section class="card">
+      <h2>ไฟล์ต้นฉบับ <em id="srcTag"></em></h2>
+      <label class="drop" id="drop">
+        <b>ลากไฟล์วิดีโอมาวาง หรือคลิกเพื่อเลือก</b>
+        <small>MP4 · MOV · WebM · MKV — อะไรก็ได้ที่เบราว์เซอร์นี้เปิดได้</small>
+        <input type="file" id="file" accept="video/*">
+      </label>
+      <div class="stage hide" id="srcStage">
+        <video id="video" playsinline muted preload="auto"></video>
+        <div class="stage-tag">ต้นฉบับ</div>
+      </div>
+      <div class="pad hide" id="srcInfo">
+        <dl class="kv" id="srcKv"></dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>ผลลัพธ์ <em id="outTag"></em></h2>
+      <div class="stage" id="outStage">
+        <div class="ph" id="outPh">ยังไม่ได้เริ่ม — เลือกไฟล์แล้วกด “เริ่มขยาย”</div>
+        <canvas id="preview" class="hide"></canvas>
+        <div class="stage-tag hide" id="outTagIn">ขยายแล้ว</div>
+      </div>
+      <div class="pad hide" id="progWrap">
+        <div class="prog"><i id="progBar"></i></div>
+        <p class="hint" id="progText" style="margin-top:8px"></p>
+      </div>
+      <div class="bar">
+        <button class="btn btn-primary" id="goBtn" disabled>เริ่มขยาย</button>
+        <button class="btn hide" id="stopBtn">หยุด</button>
+        <a class="btn hide" id="dlBtn" download>ดาวน์โหลด</a>
+        <span class="grow"></span>
+        <span class="note" id="barNote"></span>
+      </div>
+      <div class="logbox" id="log"></div>
+    </section>
+  </main>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ==========================================================================
+   ยูทิลิตี้
+   ========================================================================== */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function fmtBytes(n) {
+  if (!n && n !== 0) return "—";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i === 0 ? 0 : n < 10 ? 2 : 1) + " " + u[i];
+}
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "—";
+  sec = Math.round(sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+}
+let toastTimer = 0;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function log(msg, cls) {
+  const box = $("log");
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+  if (cls === "e") console.error(msg); else console.log(msg);
+}
+
+/* กลุ่มปุ่มแบบเลือกได้อันเดียว */
+function seg(id, onChange) {
+  const el = $(id);
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    [...el.querySelectorAll("button")].forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    onChange(b.dataset.v);
+  });
+  return () => el.querySelector('[aria-pressed="true"]').dataset.v;
+}
+
+/* ธีม */
+(function themeInit() {
+  const modes = ["auto", "light", "dark"];
+  const names = { auto: "อัตโนมัติ", light: "สว่าง", dark: "มืด" };
+  let i = 0;
+  const apply = () => {
+    const m = modes[i];
+    if (m === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", m);
+    $("themeBtn").textContent = "ธีม: " + names[m];
+  };
+  $("themeBtn").addEventListener("click", () => { i = (i + 1) % 3; apply(); });
+  apply();
+})();
+
+/* ==========================================================================
+   ตัวขยายภาพบน GPU — Lanczos3 / Bicubic แยกสองแกน + CAS
+   ========================================================================== */
+const VS = `#version 300 es
+void main(){
+  vec2 p[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+  gl_Position = vec4(p[gl_VertexID], 0.0, 1.0);
+}`;
+
+const FS_RESAMPLE = `#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler2D uTex;
+uniform vec2  uSrcSize;    // ขนาดพิกเซลของเท็กซ์เจอร์ต้นทาง
+uniform float uScale;      // ปลายทาง/ต้นทาง บนแกนที่กำลังทำ
+uniform float uSupport;    // รัศมีเคอร์เนล หน่วยพิกเซลต้นทาง
+uniform float uSrcOrigin;  // จุดเริ่มของกรอบครอปบนแกนนี้ (พิกเซลต้นทาง)
+uniform float uDstOrigin;  // จุดเริ่มของกรอบปลายทางบนแกนนี้
+uniform float uOther;      // ค่าชดเชยของแกนที่ไม่ได้ทำในพาสนี้
+uniform int   uTaps;
+uniform int   uAxis;       // 0 = แนวนอน, 1 = แนวตั้ง
+uniform int   uKernel;     // 0 = lanczos3, 1 = bicubic (catmull-rom-ish)
+out vec4 fragColor;
+
+const float PI = 3.14159265358979;
+
+float sinc(float x){ return x < 1e-5 ? 1.0 : sin(PI*x)/(PI*x); }
+
+float weight(float d){
+  float x = abs(d);
+  if (uKernel == 0) {
+    if (x >= 3.0) return 0.0;
+    return sinc(x) * sinc(x/3.0);
+  }
+  // Mitchell-Netravali B=0, C=0.5 (Catmull-Rom)
+  if (x >= 2.0) return 0.0;
+  float x2 = x*x, x3 = x2*x;
+  if (x < 1.0) return 1.5*x3 - 2.5*x2 + 1.0;
+  return -0.5*x3 + 2.5*x2 - 4.0*x + 2.0;
+}
+
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  float dstPos = (uAxis == 0 ? fc.x : fc.y) - uDstOrigin;
+  float other  = (uAxis == 0 ? fc.y : fc.x) + uOther;
+  float srcPos = dstPos / uScale + uSrcOrigin;
+  float first  = floor(srcPos - uSupport + 0.5);
+  float radius = uKernel == 0 ? 3.0 : 2.0;
+  float invF   = radius / max(uSupport, 1e-6);
+
+  vec4 acc = vec4(0.0);
+  float wsum = 0.0;
+  for (int i = 0; i < uTaps; i++){
+    float idx = first + float(i);
+    float w = weight((idx + 0.5 - srcPos) * invF);
+    if (w != 0.0){
+      float cx = clamp(idx, 0.0, (uAxis == 0 ? uSrcSize.x : uSrcSize.y) - 1.0);
+      ivec2 c = uAxis == 0 ? ivec2(int(cx), int(other)) : ivec2(int(other), int(cx));
+      acc += w * texelFetch(uTex, c, 0);
+      wsum += w;
+    }
+  }
+  fragColor = acc / max(wsum, 1e-6);
+}`;
+
+/* CAS — Contrast Adaptive Sharpening (AMD FidelityFX) */
+const FS_CAS = `#version 300 es
+precision highp float;
+uniform highp sampler2D uTex;
+uniform vec2  uSize;
+uniform float uSharp;   // 0..1
+out vec4 fragColor;
+
+vec3 fetch(ivec2 p){
+  return texelFetch(uTex, clamp(p, ivec2(0), ivec2(uSize) - ivec2(1)), 0).rgb;
+}
+
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 a = fetch(p + ivec2(-1,-1)), b = fetch(p + ivec2( 0,-1)), c = fetch(p + ivec2( 1,-1));
+  vec3 d = fetch(p + ivec2(-1, 0)), e = fetch(p),                f = fetch(p + ivec2( 1, 0));
+  vec3 g = fetch(p + ivec2(-1, 1)), h = fetch(p + ivec2( 0, 1)), i = fetch(p + ivec2( 1, 1));
+
+  vec3 mn = min(min(min(d,e), min(f,b)), h);
+  vec3 mx = max(max(max(d,e), max(f,b)), h);
+  mn += min(min(a,c), min(g,i));
+  mx += max(max(a,c), max(g,i));
+
+  vec3 amp = clamp(min(mn, 2.0 - mx) / max(mx, vec3(1e-5)), 0.0, 1.0);
+  amp = sqrt(amp);
+  float peak = -1.0 / mix(8.0, 5.0, uSharp);
+  vec3 w = amp * peak;
+  vec3 res = (b*w + d*w + f*w + h*w + e) / (1.0 + 4.0*w);
+  fragColor = vec4(clamp(res, 0.0, 1.0), 1.0);
+}`;
+
+class GLScaler {
+  constructor() {
+    this.canvas = ("OffscreenCanvas" in self)
+      ? new OffscreenCanvas(16, 16)
+      : Object.assign(document.createElement("canvas"), { width: 16, height: 16 });
+    const opts = { alpha: false, antialias: false, depth: false, stencil: false,
+                   premultipliedAlpha: false, preserveDrawingBuffer: false, desynchronized: false };
+    this.gl = this.canvas.getContext("webgl2", opts);
+    if (!this.gl) throw new Error("เบราว์เซอร์นี้ไม่มี WebGL2 จึงขยายภาพไม่ได้");
+    const gl = this.gl;
+    this.float = !!gl.getExtension("EXT_color_buffer_float");
+    if (!this.float) this.half = !!gl.getExtension("EXT_color_buffer_half_float");
+    this.pResample = this._program(VS, FS_RESAMPLE);
+    this.pCas = this._program(VS, FS_CAS);
+    this.vao = gl.createVertexArray();
+    this.tex = this._tex();
+    this.texW = this.texH = 0;
+    this.fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
+    this.mid = [this._tex(), this._tex()];   // 0 = ผลพาสแนวนอน, 1 = ผลพาสแนวตั้ง (ก่อน CAS)
+    this.midSize = [[0, 0], [0, 0]];
+    this.midPrec = [null, null];
+  }
+  _program(vsSrc, fsSrc) {
+    const gl = this.gl;
+    const mk = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader: " + gl.getShaderInfoLog(s));
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link: " + gl.getProgramInfoLog(p));
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const info = gl.getActiveUniform(p, i);
+      u[info.name] = gl.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  }
+  _tex() {
+    const gl = this.gl;
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  _alloc(i, w, h, hiPrec) {
+    const gl = this.gl;
+    const [cw, ch] = this.midSize[i];
+    const prec = hiPrec && (this.float || this.half);
+    if (cw === w && ch === h && this.midPrec[i] === prec) return;
+    const internal = prec ? gl.RGBA16F : gl.RGBA8;
+    const type = prec ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+    gl.bindTexture(gl.TEXTURE_2D, this.mid[i]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, gl.RGBA, type, null);
+    this.midSize[i] = [w, h];
+    this.midPrec[i] = prec;
+  }
+  /* กำหนดรูปทรงงาน: กรอบครอปต้นทาง -> กรอบปลายทางในเฟรมขนาด outW x outH */
+  setup(o) {
+    Object.assign(this, o);   // srcW srcH crop{x,y,w,h} dst{x,y,w,h} outW outH kernel sharp hiPrec
+    this.canvas.width = o.outW;
+    this.canvas.height = o.outH;
+  }
+  _taps(scale, kernel) {
+    const radius = kernel === "lanczos" ? 3 : 2;
+    const filterScale = Math.max(1, 1 / scale);
+    const support = radius * filterScale;
+    return { support, taps: Math.min(64, Math.ceil(support * 2) + 2) };
+  }
+  render(source) {
+    const gl = this.gl;
+    const { crop, dst, outW, outH, srcW, srcH, kernel } = this;
+    const kern = kernel === "lanczos" ? 0 : 1;
+
+    // 1) อัปโหลดเฟรมต้นฉบับ (พลิกแกน Y ตอนอัปโหลด ผลลัพธ์บนแคนวาสจะได้หันถูกทาง)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    if (this.texW === srcW && this.texH === srcH) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      this.texW = srcW; this.texH = srcH;
+    }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+    gl.bindVertexArray(this.vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+
+    const sx = kern === 0 ? "lanczos" : "bicubic";
+    const hx = this._taps(dst.w / crop.w, sx);
+    const hy = this._taps(dst.h / crop.h, sx);
+
+    // เพราะเท็กซ์เจอร์ถูกพลิกแกน Y ตอนอัปโหลด แถวที่ต้องอ่าน/เขียนจึงนับจากด้านล่าง
+    const cropYtex = srcH - crop.y - crop.h;
+    const dstYfb = outH - dst.y - dst.h;
+
+    // 2) พาสแนวนอน: crop.w x crop.h -> dst.w x crop.h
+    this._alloc(0, dst.w, crop.h, this.hiPrec);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[0]);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mid[0], 0);
+    gl.viewport(0, 0, dst.w, crop.h);
+    const R = this.pResample;
+    gl.useProgram(R.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.uniform1i(R.u.uTex, 0);
+    gl.uniform2f(R.u.uSrcSize, srcW, srcH);
+    gl.uniform1f(R.u.uScale, dst.w / crop.w);
+    gl.uniform1f(R.u.uSupport, hx.support);
+    gl.uniform1f(R.u.uSrcOrigin, crop.x);
+    gl.uniform1f(R.u.uDstOrigin, 0);
+    gl.uniform1f(R.u.uOther, cropYtex);
+    gl.uniform1i(R.u.uTaps, hx.taps);
+    gl.uniform1i(R.u.uAxis, 0);
+    gl.uniform1i(R.u.uKernel, kern);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 3) พาสแนวตั้ง: -> เฟรมเต็ม outW x outH (ส่วนนอกกรอบเป็นสีดำ)
+    const casOn = this.sharp > 0;
+    if (casOn) {
+      this._alloc(1, outW, outH, false);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[1]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.mid[1], 0);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.viewport(0, 0, outW, outH);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (dst.w !== outW || dst.h !== outH) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(dst.x, dstYfb, dst.w, dst.h);
+    }
+    gl.useProgram(R.p);
+    gl.bindTexture(gl.TEXTURE_2D, this.mid[0]);
+    gl.uniform1i(R.u.uTex, 0);
+    gl.uniform2f(R.u.uSrcSize, dst.w, crop.h);
+    gl.uniform1f(R.u.uScale, dst.h / crop.h);
+    gl.uniform1f(R.u.uSupport, hy.support);
+    gl.uniform1f(R.u.uSrcOrigin, 0);
+    gl.uniform1f(R.u.uDstOrigin, dstYfb);
+    gl.uniform1f(R.u.uOther, -dst.x);
+    gl.uniform1i(R.u.uTaps, hy.taps);
+    gl.uniform1i(R.u.uAxis, 1);
+    gl.uniform1i(R.u.uKernel, kern);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+
+    // 4) พาสความคม
+    if (casOn) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, outW, outH);
+      const C = this.pCas;
+      gl.useProgram(C.p);
+      gl.bindTexture(gl.TEXTURE_2D, this.mid[1]);
+      gl.uniform1i(C.u.uTex, 0);
+      gl.uniform2f(C.u.uSize, outW, outH);
+      gl.uniform1f(C.u.uSharp, this.sharp);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.flush();
+  }
+}
+
+/* ==========================================================================
+   ตัวเขียนไฟล์ — sink เก็บลงหน่วยความจำ หรือเขียนลงดิสก์โดยตรง
+   ========================================================================== */
+class MemSink {
+  constructor() { this.parts = []; this.pos = 0; }
+  async write(u8) { this.parts.push(u8); this.pos += u8.length; }
+  async patch(pos, u8) {
+    // ตามหาชิ้นที่ครอบตำแหน่งนี้ (ใช้แค่กับ header ของ mdat ซึ่งเป็นชิ้นเดี่ยว ๆ)
+    let at = 0;
+    for (const p of this.parts) {
+      if (pos >= at && pos + u8.length <= at + p.length) { p.set(u8, pos - at); return; }
+      at += p.length;
+    }
+    throw new Error("patch นอกช่วง");
+  }
+  async close() { return new Blob(this.parts, { type: this.mime || "application/octet-stream" }); }
+  async abort() { this.parts = []; }
+}
+class FileSink {
+  constructor(handle, writable) { this.h = handle; this.w = writable; this.pos = 0; }
+  async write(u8) {
+    // ขยับตัวชี้ก่อนรอเขียนจริง ผู้เรียกที่ต่อคิวกันมาจะได้ตำแหน่งไม่ทับกัน
+    const at = this.pos;
+    this.pos += u8.length;
+    await this.w.write({ type: "write", position: at, data: u8 });
+  }
+  async patch(pos, u8) { await this.w.write({ type: "write", position: pos, data: u8 }); }
+  async close() { await this.w.close(); return null; }
+  async abort() { try { await this.w.abort(); } catch (e) {} }
+}
+
+/* ==========================================================================
+   MP4 muxer — แบบไม่แยกแฟรกเมนต์ (mdat ก่อน moov) เข้ากับโปรแกรมตัดต่อได้กว้าง
+   ========================================================================== */
+const u8 = (...a) => new Uint8Array(a);
+function u16(n) { return u8((n >> 8) & 255, n & 255); }
+function u32(n) { return u8((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255); }
+function i32(n) { return u32(n < 0 ? n + 0x100000000 : n); }
+function u64(n) { const hi = Math.floor(n / 4294967296), lo = n >>> 0; return concat(u32(hi), u32(lo)); }
+function str4(s) { return u8(s.charCodeAt(0), s.charCodeAt(1), s.charCodeAt(2), s.charCodeAt(3)); }
+function concat(...parts) {
+  let len = 0;
+  for (const p of parts) len += p.length;
+  const out = new Uint8Array(len);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+function box(type, ...payload) { return concat(u32(8 + payload.reduce((a, b) => a + b.length, 0)), str4(type), ...payload); }
+function fbox(type, version, flags, ...payload) { return box(type, u8(version, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255), ...payload); }
+function zeros(n) { return new Uint8Array(n); }
+const MATRIX = concat(u32(0x10000), u32(0), u32(0), u32(0), u32(0x10000), u32(0), u32(0), u32(0), u32(0x40000000));
+
+class MP4Muxer {
+  constructor(sink) {
+    this.sink = sink;
+    this.tracks = [];
+    this.started = false;
+  }
+  async start() {
+    await this.sink.write(box("ftyp", str4("isom"), u32(0x200), str4("isom"), str4("iso2"), str4("avc1"), str4("mp41")));
+    this.mdatPos = this.sink.pos;
+    // header 16 ไบต์: size=1 + 'mdat' + largesize 64 บิต (เผื่อไฟล์เกิน 4 GB)
+    await this.sink.write(concat(u32(1), str4("mdat"), u64(16)));
+    this.started = true;
+  }
+  addVideoTrack(t) {
+    this.tracks.push(Object.assign({ kind: "v", samples: [], id: this.tracks.length + 1 }, t));
+    return this.tracks.length - 1;
+  }
+  addAudioTrack(t) {
+    this.tracks.push(Object.assign({ kind: "a", samples: [], id: this.tracks.length + 1 }, t));
+    return this.tracks.length - 1;
+  }
+  async writeSample(ti, s) {
+    const tr = this.tracks[ti];
+    const off = this.sink.pos;
+    await this.sink.write(s.data);
+    tr.samples.push({ off, size: s.data.length, key: !!s.key, pts: s.pts, dur: s.dur });
+  }
+  _stbl(tr) {
+    const ts = tr.timescale;
+    const toTs = (us) => Math.round(us * ts / 1e6);
+    const n = tr.samples.length;
+
+    // stts — ย่อเป็นช่วงที่ระยะเท่ากัน
+    const stts = [];
+    for (let i = 0; i < n; i++) {
+      const d = toTs(tr.samples[i].dur);
+      if (stts.length && stts[stts.length - 1].d === d) stts[stts.length - 1].c++;
+      else stts.push({ c: 1, d });
+    }
+    const sttsBox = fbox("stts", 0, 0, u32(stts.length), ...stts.map((e) => concat(u32(e.c), u32(e.d))));
+
+    // ctts — จำเป็นเมื่อมี B-frame (ลำดับถอดรหัส != ลำดับแสดงผล)
+    let dts = 0, needCtts = false;
+    const ctts = [];
+    for (let i = 0; i < n; i++) {
+      const off = toTs(tr.samples[i].pts) - dts;
+      if (off !== 0) needCtts = true;
+      if (ctts.length && ctts[ctts.length - 1].o === off) ctts[ctts.length - 1].c++;
+      else ctts.push({ c: 1, o: off });
+      dts += toTs(tr.samples[i].dur);
+    }
+    const cttsBox = needCtts ? fbox("ctts", 1, 0, u32(ctts.length), ...ctts.map((e) => concat(u32(e.c), i32(e.o)))) : null;
+
+    // stsz
+    const uniform = n > 0 && tr.samples.every((s) => s.size === tr.samples[0].size);
+    const stsz = uniform
+      ? fbox("stsz", 0, 0, u32(tr.samples[0].size), u32(n))
+      : fbox("stsz", 0, 0, u32(0), u32(n), ...tr.samples.map((s) => u32(s.size)));
+
+    // แต่ละ chunk มีหนึ่ง sample — ตำแหน่งจริงถูกบันทึกไว้ตอนเขียน
+    const stsc = fbox("stsc", 0, 0, u32(1), u32(1), u32(1), u32(1));
+    const co64 = fbox("co64", 0, 0, u32(n), ...tr.samples.map((s) => u64(s.off)));
+
+    const boxes = [tr.stsd, sttsBox];
+    if (cttsBox) boxes.push(cttsBox);
+    if (tr.kind === "v") {
+      const keys = [];
+      tr.samples.forEach((s, i) => { if (s.key) keys.push(i + 1); });
+      if (keys.length && keys.length < n) boxes.push(fbox("stss", 0, 0, u32(keys.length), ...keys.map(u32)));
+    }
+    boxes.push(stsc, stsz, co64);
+    return box("stbl", ...boxes);
+  }
+  _trak(tr, movieTs) {
+    const ts = tr.timescale;
+    const durTs = tr.samples.reduce((a, s) => a + Math.round(s.dur * ts / 1e6), 0);
+    const durMovie = Math.round(durTs / ts * movieTs);
+    const tkhd = fbox("tkhd", 0, 3,
+      u32(0), u32(0), u32(tr.id), u32(0), u32(durMovie),
+      zeros(8), u16(0), u16(0), u16(tr.kind === "a" ? 0x0100 : 0), u16(0),
+      MATRIX,
+      u32((tr.width || 0) << 16), u32((tr.height || 0) << 16));
+    const mdhd = fbox("mdhd", 0, 0, u32(0), u32(0), u32(ts), u32(durTs), u16(0x55c4), u16(0));
+    const name = tr.kind === "v" ? "VideoHandler" : "SoundHandler";
+    const hdlr = fbox("hdlr", 0, 0, u32(0), str4(tr.kind === "v" ? "vide" : "soun"), zeros(12),
+      concat(new TextEncoder().encode(name), u8(0)));
+    const mhd = tr.kind === "v"
+      ? fbox("vmhd", 0, 1, u16(0), u16(0), u16(0), u16(0))
+      : fbox("smhd", 0, 0, u16(0), u16(0));
+    const dinf = box("dinf", fbox("dref", 0, 0, u32(1), fbox("url ", 0, 1)));
+    const minf = box("minf", mhd, dinf, this._stbl(tr));
+    return box("trak", tkhd, box("mdia", mdhd, hdlr, minf));
+  }
+  async finalize() {
+    const mdatBytes = this.sink.pos - this.mdatPos;
+    await this.sink.patch(this.mdatPos + 8, u64(mdatBytes));
+
+    const movieTs = 1000;
+    let longest = 0;
+    for (const tr of this.tracks) {
+      const ts = tr.timescale;
+      longest = Math.max(longest, tr.samples.reduce((a, s) => a + s.dur, 0) / 1e6);
+    }
+    const mvhd = fbox("mvhd", 0, 0, u32(0), u32(0), u32(movieTs), u32(Math.round(longest * movieTs)),
+      u32(0x10000), u16(0x0100), u16(0), zeros(8), MATRIX, zeros(24), u32(this.tracks.length + 1));
+    const moov = box("moov", mvhd, ...this.tracks.map((t) => this._trak(t, movieTs)));
+    await this.sink.write(moov);
+    this.sink.mime = "video/mp4";
+    return this.sink.close();
+  }
+}
+
+/* sample entry สำหรับวิดีโอ (avc1 / hvc1) */
+function videoSampleEntry(fmt, w, h, cfgBox) {
+  return box("stsd", u8(0, 0, 0, 0), u32(1),
+    box(fmt,
+      zeros(6), u16(1),
+      u16(0), u16(0), zeros(12),
+      u16(w), u16(h),
+      u32(0x00480000), u32(0x00480000), u32(0), u16(1),
+      zeros(32), u16(0x0018), u16(0xffff),
+      cfgBox));
+}
+/* sample entry สำหรับ AAC */
+function audioSampleEntry(rate, ch, asc) {
+  const desc = concat(
+    u8(0x03), u8(23 + asc.length),
+    u16(1), u8(0),
+    u8(0x04), u8(15 + asc.length),
+    u8(0x40), u8(0x15), zeros(3), u32(0), u32(0),
+    u8(0x05), u8(asc.length), asc,
+    u8(0x06), u8(1), u8(0x02));
+  return box("stsd", u8(0, 0, 0, 0), u32(1),
+    box("mp4a",
+      zeros(6), u16(1),
+      u16(0), u16(0), u32(0),
+      u16(ch), u16(16), u16(0), u16(0),
+      u32(Math.min(rate, 65535) << 16),
+      fbox("esds", 0, 0, desc)));
+}
+
+/* ==========================================================================
+   WebM muxer — สำหรับ VP9 / AV1 + Opus
+   ========================================================================== */
+function vint(n, minBytes) {
+  let len = minBytes || 1;
+  while (n >= Math.pow(2, 7 * len) - 1) len++;
+  const out = new Uint8Array(len);
+  let v = n;
+  for (let i = len - 1; i >= 0; i--) { out[i] = v % 256; v = Math.floor(v / 256); }
+  out[0] |= 1 << (8 - len);
+  return out;
+}
+function ebmlSize(n) { return vint(n); }
+function el(id, payload) {
+  const idb = [];
+  let x = id;
+  while (x > 0) { idb.unshift(x & 255); x = Math.floor(x / 256); }
+  return concat(new Uint8Array(idb), ebmlSize(payload.length), payload);
+}
+function euint(n) {
+  const out = [];
+  let v = Math.round(n);
+  do { out.unshift(v % 256); v = Math.floor(v / 256); } while (v > 0);
+  return new Uint8Array(out);
+}
+function efloat(n) {
+  const b = new Uint8Array(8);
+  new DataView(b.buffer).setFloat64(0, n);
+  return b;
+}
+function estr(s) { return new TextEncoder().encode(s); }
+
+class WebMMuxer {
+  constructor(sink) {
+    this.sink = sink;
+    this.tracks = [];
+    this.clusters = [];
+    this.cur = null;
+    this.cues = [];
+    this.dataStart = 0;
+  }
+  async start() {}
+  addVideoTrack(t) { this.tracks.push(Object.assign({ kind: "v", id: this.tracks.length + 1 }, t)); return this.tracks.length - 1; }
+  addAudioTrack(t) { this.tracks.push(Object.assign({ kind: "a", id: this.tracks.length + 1 }, t)); return this.tracks.length - 1; }
+  async writeSample(ti, s) {
+    const tr = this.tracks[ti];
+    const ms = Math.round(s.pts / 1000);
+    if (!this.cur || (tr.kind === "v" && s.key && ms - this.cur.tc >= 1000) || ms - this.cur.tc > 30000) {
+      this.cur = { tc: ms, blocks: [] };
+      this.clusters.push(this.cur);
+      if (tr.kind === "v") this.cues.push({ tc: ms, cluster: this.clusters.length - 1, track: tr.id });
+    }
+    const rel = clamp(ms - this.cur.tc, -32768, 32767);
+    const head = concat(vint(tr.id), u16(rel < 0 ? rel + 65536 : rel), u8(s.key ? 0x80 : 0x00));
+    this.cur.blocks.push(el(0xa3, concat(head, s.data)));
+    this.dur = Math.max(this.dur || 0, ms + (s.dur || 0) / 1000);
+  }
+  async finalize() {
+    const header = el(0x1a45dfa3, concat(
+      el(0x4286, euint(1)), el(0x42f7, euint(1)), el(0x42f2, euint(4)), el(0x42f3, euint(8)),
+      el(0x4282, estr("webm")), el(0x4287, euint(2)), el(0x4285, euint(2))));
+
+    const info = el(0x1549a966, concat(
+      el(0x2ad7b1, euint(1000000)),
+      el(0x4d80, estr("boyudon-video-upscaler")),
+      el(0x5741, estr("boyudon-video-upscaler")),
+      el(0x4489, efloat(this.dur || 0))));
+
+    const trackEls = this.tracks.map((tr) => {
+      const parts = [
+        el(0xd7, euint(tr.id)), el(0x73c5, euint(tr.id)),
+        el(0x83, euint(tr.kind === "v" ? 1 : 2)),
+        el(0x86, estr(tr.codecId)),
+        el(0x9c, euint(0)),
+      ];
+      if (tr.codecPrivate && tr.codecPrivate.length) parts.push(el(0x63a2, tr.codecPrivate));
+      if (tr.kind === "v") {
+        if (tr.defaultDuration) parts.push(el(0x23e383, euint(tr.defaultDuration)));
+        parts.push(el(0xe0, concat(el(0xb0, euint(tr.width)), el(0xba, euint(tr.height)))));
+      } else {
+        parts.push(el(0xe1, concat(el(0xb5, efloat(tr.sampleRate)), el(0x9f, euint(tr.channels)))));
+      }
+      return el(0xae, concat(...parts));
+    });
+    const tracks = el(0x1654ae6b, concat(...trackEls));
+
+    const clusterBytes = this.clusters.map((c) => el(0x1f43b675, concat(el(0xe7, euint(c.tc)), ...c.blocks)));
+    // ตำแหน่งใน Cues นับจากจุดเริ่มของข้อมูลใน Segment
+    const clusterPos = [];
+    let p = info.length + tracks.length;
+    for (const cb of clusterBytes) { clusterPos.push(p); p += cb.length; }
+
+    const cuesBytes = el(0x1c53bb6b, concat(...this.cues.map((c) => el(0xbb, concat(
+      el(0xb3, euint(c.tc)),
+      el(0xb7, concat(el(0xf7, euint(c.track)), el(0xf1, euint(clusterPos[c.cluster]))))
+    )))));
+
+    const segPayload = concat(info, tracks, ...clusterBytes, cuesBytes);
+    const segment = el(0x18538067, segPayload);
+    await this.sink.write(concat(header, segment));
+    this.sink.mime = "video/webm";
+    return this.sink.close();
+  }
+}
+
+/* ==========================================================================
+   สถานะหน้าเว็บ
+   ========================================================================== */
+const state = {
+  file: null, video: null, url: null,
+  w: 0, h: 0, dur: 0, fps: 30, fpsDetected: null,
+  running: false, cancel: false, result: null,
+};
+const opt = {
+  res: "3840", customW: 3840, fit: "ar", fps: "src",
+  kernel: "lanczos", sharp: 0.35, hiPrec: true,
+  codec: "", q: 0.15, manualBr: 40, gop: 2,
+  audio: true, hw: true, fsSave: false,
+  read: "seek", preview: true,
+};
+
+const getRes = seg("segRes", (v) => { opt.res = v; $("fCustom").classList.toggle("hide", v !== "custom"); updatePlan(); });
+const getFit = seg("segFit", (v) => {
+  opt.fit = v;
+  $("fitHint").textContent = v === "ar"
+    ? "ความกว้างได้ตามที่เลือก ความสูงคำนวณตามสัดส่วนเดิม ไม่มีขอบดำ ไม่โดนครอป"
+    : v === "fit"
+      ? "ได้กรอบ 16:9 เป๊ะ ๆ ภาพวางกลางกรอบแล้วเติมขอบดำ เหมาะกับงานที่ต้องส่งขนาดตายตัว"
+      : "ได้กรอบ 16:9 เป๊ะ ๆ โดยขยายจนเต็มแล้วครอปส่วนเกินทิ้ง";
+  updatePlan();
+});
+const getFps = seg("segFps", (v) => { opt.fps = v; updatePlan(); });
+const getKernel = seg("segKernel", (v) => { opt.kernel = v; });
+const getQ = seg("segQ", (v) => { opt.q = v; $("brVal").classList.toggle("hide", v !== "man"); updatePlan(); });
+const getRead = seg("segRead", (v) => {
+  opt.read = v;
+  $("readHint").textContent = v === "seek"
+    ? "กระโดดไปทีละเฟรมแล้วอ่านค่า ช้ากว่าแต่ไม่มีเฟรมหาย เหมาะกับงานส่งจริง"
+    : "เล่นไฟล์จริงแล้วดักทุกเฟรมที่ถูกวาด เร็วกว่ามาก แต่ถ้าเครื่องตามไม่ทันจะมีเฟรมซ้ำแทนเฟรมที่หลุด";
+});
+$("customW").addEventListener("input", (e) => { opt.customW = +e.target.value || 3840; updatePlan(); });
+$("sharpAmt").addEventListener("input", (e) => { opt.sharp = +e.target.value / 100; $("vSharp").textContent = e.target.value + "%"; });
+$("hiPrec").addEventListener("change", (e) => { opt.hiPrec = e.target.checked; });
+$("brVal").addEventListener("input", (e) => { opt.manualBr = +e.target.value || 40; updatePlan(); });
+$("gop").addEventListener("input", (e) => { opt.gop = +e.target.value; $("vGop").textContent = e.target.value + " วิ"; });
+$("keepAudio").addEventListener("change", (e) => { opt.audio = e.target.checked; });
+$("hwPref").addEventListener("change", (e) => { opt.hw = e.target.checked; });
+$("fsSave").addEventListener("change", (e) => { opt.fsSave = e.target.checked; });
+$("showPrev").addEventListener("change", (e) => { opt.preview = e.target.checked; });
+$("codecSel").addEventListener("change", (e) => { opt.codec = e.target.value; updatePlan(); });
+
+if (!("showSaveFilePicker" in self)) $("fsRow").classList.add("hide");
+
+/* ==========================================================================
+   ตรวจว่าเครื่องนี้เข้ารหัสอะไรได้บ้าง
+   ========================================================================== */
+const CODECS = [
+  { key: "h264", label: "H.264 · MP4", container: "mp4", fmt: "avc1", cfgBox: "avcC",
+    strings: ["avc1.640034", "avc1.640033", "avc1.64002a", "avc1.4d0034", "avc1.42003c"],
+    note: "เปิดได้ทุกที่ ทั้งโปรแกรมตัดต่อและเว็บ — ตัวเลือกปลอดภัยที่สุด" },
+  { key: "hevc", label: "H.265 / HEVC · MP4", container: "mp4", fmt: "hvc1", cfgBox: "hvcC",
+    strings: ["hvc1.1.6.L153.B0", "hvc1.1.6.L150.B0", "hev1.1.6.L153.B0"],
+    note: "ไฟล์เล็กกว่า H.264 ที่คุณภาพเท่ากัน แต่ต้องมีตัวเข้ารหัสในเครื่อง (ส่วนใหญ่คือ Mac)" },
+  { key: "vp9", label: "VP9 · WebM", container: "webm", fmt: "V_VP9",
+    strings: ["vp09.00.51.08", "vp09.00.50.08", "vp09.00.41.08"],
+    note: "เข้ารหัสด้วย CPU ได้ทุกเครื่อง ช้ากว่าแต่ไม่ต้องพึ่งฮาร์ดแวร์" },
+  { key: "av1", label: "AV1 · WebM", container: "webm", fmt: "V_AV1",
+    strings: ["av01.0.13M.08", "av01.0.09M.08", "av01.0.08M.08"],
+    note: "บีบอัดดีที่สุด แต่ถ้าไม่มีตัวเข้ารหัสในการ์ดจอจะช้ามากที่ 4K" },
+];
+let available = [];
+
+async function probeCodecs() {
+  if (!("VideoEncoder" in self)) {
+    $("codecHint").innerHTML = "";
+    $("codecHint").textContent = "เบราว์เซอร์นี้ไม่มี WebCodecs — ต้องใช้ Chrome, Edge หรือ Safari รุ่นใหม่";
+    return;
+  }
+  const w = 3840, h = 2160;
+  for (const c of CODECS) {
+    for (const s of c.strings) {
+      try {
+        const r = await VideoEncoder.isConfigSupported({
+          codec: s, width: w, height: h, bitrate: 20e6, framerate: 30,
+          hardwareAcceleration: "no-preference",
+        });
+        if (r.supported) { available.push(Object.assign({}, c, { codec: s })); break; }
+      } catch (e) { /* โคเดกที่ไม่รู้จักจะโยน error ออกมา ข้ามไป */ }
+    }
+  }
+  const sel = $("codecSel");
+  sel.innerHTML = "";
+  if (!available.length) {
+    $("codecHint").textContent = "เครื่องนี้เข้ารหัสวิดีโอ 4K ไม่ได้เลย ลองลดความละเอียดปลายทางลง";
+    return;
+  }
+  for (const c of available) {
+    const o = document.createElement("option");
+    o.value = c.key;
+    o.textContent = c.label;
+    sel.appendChild(o);
+  }
+  opt.codec = available[0].key;
+  sel.value = opt.codec;
+  showCodecHint();
+  sel.addEventListener("change", showCodecHint);
+  log("โคเดกที่ใช้ได้: " + available.map((c) => c.codec).join(", "), "g");
+}
+function showCodecHint() {
+  const c = available.find((x) => x.key === opt.codec);
+  if (c) $("codecHint").textContent = c.note;
+}
+probeCodecs();
+
+/* ==========================================================================
+   รับไฟล์
+   ========================================================================== */
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadFile(f); });
+
+async function loadFile(f) {
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.file = f;
+  state.url = URL.createObjectURL(f);
+  state.result = null;
+  $("dlBtn").classList.add("hide");
+  const v = $("video");
+  v.src = state.url;
+  drop.classList.add("compact");
+  drop.querySelector("b").textContent = "เปลี่ยนไฟล์ — ลากมาวางหรือคลิก";
+  $("srcStage").classList.remove("hide");
+  $("srcTag").textContent = f.name;
+  log("โหลด " + f.name + " (" + fmtBytes(f.size) + ")");
+
+  await new Promise((res, rej) => {
+    const ok = () => { v.removeEventListener("error", bad); res(); };
+    const bad = () => { v.removeEventListener("loadedmetadata", ok); rej(new Error("เปิดไฟล์นี้ไม่ได้ เบราว์เซอร์ถอดรหัสไม่เป็น")); };
+    v.addEventListener("loadedmetadata", ok, { once: true });
+    v.addEventListener("error", bad, { once: true });
+  }).catch((e) => { log(e.message, "e"); toast(e.message); throw e; });
+
+  if (!isFinite(v.duration) || v.duration <= 0) {
+    // ไฟล์บางตัว (เช่น WebM ที่บันทึกสด) ไม่มีความยาวใน header — บังคับให้เบราว์เซอร์หาให้
+    try {
+      await new Promise((res) => {
+        const on = () => { if (isFinite(v.duration)) { v.removeEventListener("durationchange", on); res(); } };
+        v.addEventListener("durationchange", on);
+        v.currentTime = 1e7;
+        setTimeout(res, 2500);
+      });
+      v.currentTime = 0;
+    } catch (e) {}
+  }
+  state.video = v;
+  state.w = v.videoWidth;
+  state.h = v.videoHeight;
+  state.dur = v.duration;
+  if (!isFinite(state.dur) || state.dur <= 0) {
+    log("ไฟล์นี้ไม่บอกความยาวมา ทำงานต่อไม่ได้", "e");
+    toast("อ่านความยาวของไฟล์ไม่ได้");
+    return;
+  }
+  $("srcInfo").classList.remove("hide");
+  renderSrcInfo("กำลังวัดเฟรมเรต…");
+
+  const fps = await probeFps(v);
+  state.fpsDetected = fps;
+  state.fps = fps || 30;
+  renderSrcInfo(fps ? null : "วัดไม่ได้ ใช้ 30 fps เป็นค่าตั้งต้น");
+  $("goBtn").disabled = false;
+  updatePlan();
+}
+
+function renderSrcInfo(note) {
+  const kv = $("srcKv");
+  const fps = state.fpsDetected;
+  kv.innerHTML = "";
+  const add = (k, v) => {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.innerHTML = v;
+    kv.appendChild(dt); kv.appendChild(dd);
+  };
+  add("ขนาด", "<b>" + state.w + " × " + state.h + "</b> px");
+  add("ความยาว", fmtTime(state.dur) + " (" + state.dur.toFixed(2) + " วิ)");
+  add("เฟรมเรต", fps ? "<b>" + (Math.abs(fps - Math.round(fps)) < 0.01 ? fps.toFixed(0) : fps.toFixed(3)) + "</b> fps" : (note || "—"));
+  add("ไฟล์", state.file.name + " · " + fmtBytes(state.file.size));
+}
+
+/* วัดเฟรมเรตจากเมทาดาทาของเฟรมที่ถูกวาดจริง */
+function probeFps(v) {
+  return new Promise((resolve) => {
+    if (!v.requestVideoFrameCallback) return resolve(null);
+    const times = [];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      v.pause();
+      try { v.currentTime = 0; } catch (e) {}
+      const d = [];
+      for (let i = 1; i < times.length; i++) { const x = times[i] - times[i - 1]; if (x > 1e-4) d.push(x); }
+      if (d.length < 3) return resolve(null);
+      d.sort((a, b) => a - b);
+      resolve(snapFps(1 / d[d.length >> 1]));
+    };
+    const timer = setTimeout(finish, 4000);
+    const cb = (now, md) => {
+      times.push(md.mediaTime);
+      if (times.length >= 20 || md.mediaTime > 1.2) finish();
+      else v.requestVideoFrameCallback(cb);
+    };
+    v.muted = true;
+    v.currentTime = 0;
+    v.playbackRate = 1;
+    v.play().then(() => v.requestVideoFrameCallback(cb)).catch(() => finish());
+  });
+}
+const COMMON_FPS = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 90, 100, 120];
+function snapFps(f) {
+  let best = null, bestErr = 0.02;   // ต้องใกล้กว่า 2% ถึงจะยอมสแนป
+  for (const c of COMMON_FPS) {
+    const err = Math.abs(f - c) / c;
+    if (err < bestErr) { best = c; bestErr = err; }
+  }
+  return best !== null ? best : Math.round(f * 1000) / 1000;
+}
+/* เฟรมเรตเป็นเศษส่วนเพื่อให้ระยะแต่ละเฟรมลงตัวพอดีในไฟล์ */
+function fpsRational(f) {
+  const table = [[24000, 1001, 23.976], [24, 1, 24], [25, 1, 25], [30000, 1001, 29.97], [30, 1, 30],
+                 [48, 1, 48], [50, 1, 50], [60000, 1001, 59.94], [60, 1, 60], [120, 1, 120]];
+  let best = null, bestErr = 0.005;
+  for (const [n, d, v] of table) {
+    const err = Math.abs(f - v) / v;
+    if (err < bestErr) { best = [n, d]; bestErr = err; }
+  }
+  return best || [Math.round(f * 1000), 1000];
+}
+
+/* ==========================================================================
+   วางแผนขนาด/บิตเรต
+   ========================================================================== */
+function even(n) { return Math.max(2, Math.round(n / 2) * 2); }
+function plan() {
+  if (!state.w) return null;
+  const sw = state.w, sh = state.h;
+  let targetW;
+  if (opt.res === "x2") targetW = sw * 2;
+  else if (opt.res === "custom") targetW = opt.customW;
+  else targetW = +opt.res;
+
+  const srcAR = sw / sh;
+  let outW, outH, crop, dst;
+  if (opt.fit === "ar") {
+    outW = even(targetW);
+    outH = even(targetW / srcAR);
+    crop = { x: 0, y: 0, w: sw, h: sh };
+    dst = { x: 0, y: 0, w: outW, h: outH };
+  } else {
+    outW = even(targetW);
+    outH = even(targetW * 9 / 16);
+    if (opt.fit === "fit") {
+      crop = { x: 0, y: 0, w: sw, h: sh };
+      const s = Math.min(outW / sw, outH / sh);
+      const dw = even(sw * s), dh = even(sh * s);
+      dst = { x: Math.floor((outW - dw) / 2), y: Math.floor((outH - dh) / 2), w: Math.min(dw, outW), h: Math.min(dh, outH) };
+    } else {
+      const s = Math.max(outW / sw, outH / sh);
+      const cw = Math.min(sw, Math.round(outW / s)), ch = Math.min(sh, Math.round(outH / s));
+      crop = { x: Math.floor((sw - cw) / 2), y: Math.floor((sh - ch) / 2), w: cw, h: ch };
+      dst = { x: 0, y: 0, w: outW, h: outH };
+    }
+  }
+
+  const fps = opt.fps === "src" ? state.fps : +opt.fps;
+  const [fn, fd] = fpsRational(fps);
+  const exactFps = fn / fd;
+  const frames = Math.max(1, Math.round(state.dur * exactFps));
+  const bitrate = opt.q === "man"
+    ? Math.round(opt.manualBr * 1e6)
+    : Math.round(outW * outH * exactFps * +opt.q);
+
+  return { outW, outH, crop, dst, fps: exactFps, fn, fd, frames, bitrate, scale: dst.w / crop.w };
+}
+function updatePlan() {
+  const p = plan();
+  const el = $("sizePreview");
+  if (!p) { el.textContent = "ยังไม่ได้เลือกไฟล์"; return; }
+  $("vBr").textContent = (p.bitrate / 1e6).toFixed(1) + " Mbps";
+  $("vFps").textContent = opt.fps === "src" ? (state.fps ? state.fps.toFixed(state.fps % 1 ? 3 : 0) + " fps" : "ตามต้นฉบับ") : opt.fps + " fps";
+  const estSize = p.bitrate / 8 * state.dur;
+  el.innerHTML = "<b>" + state.w + " × " + state.h + " → " + p.outW + " × " + p.outH + "</b>"
+    + " · ขยาย " + p.scale.toFixed(2) + "× · " + p.frames.toLocaleString() + " เฟรม<br>"
+    + "คาดว่าไฟล์จะราว " + fmtBytes(estSize) + (p.scale < 1 ? " · <b>ระวัง: ขนาดนี้เล็กกว่าต้นฉบับ</b>" : "");
+  $("mFrames").textContent = p.frames.toLocaleString();
+}
+
+/* ==========================================================================
+   ตัวถอดเฟรม
+   ========================================================================== */
+function seekTo(v, t) {
+  return new Promise((res, rej) => {
+    let settled = false;
+    const ok = () => {
+      if (settled) return;
+      settled = true;
+      v.removeEventListener("error", bad);
+      if (v.requestVideoFrameCallback) {
+        let fired = false;
+        const t2 = setTimeout(() => { if (!fired) { fired = true; res(); } }, 60);
+        v.requestVideoFrameCallback(() => { if (!fired) { fired = true; clearTimeout(t2); res(); } });
+      } else res();
+    };
+    const bad = () => { if (!settled) { settled = true; rej(new Error("อ่านเฟรมที่ " + t.toFixed(3) + " วิ ไม่ได้")); } };
+    v.addEventListener("seeked", ok, { once: true });
+    v.addEventListener("error", bad, { once: true });
+    v.currentTime = t;
+  });
+}
+
+/* ==========================================================================
+   เสียง
+   ========================================================================== */
+async function encodeAudio(file, container, onLog) {
+  if (!("AudioEncoder" in self)) { onLog("เครื่องนี้ไม่มี AudioEncoder — ไฟล์ผลลัพธ์จะไม่มีเสียง", "w"); return null; }
+  let buf;
+  try {
+    const ac = new (self.OfflineAudioContext || self.webkitOfflineAudioContext)(2, 1, 48000);
+    buf = await ac.decodeAudioData(await file.arrayBuffer());
+  } catch (e) {
+    onLog("ถอดเสียงจากไฟล์ต้นฉบับไม่ได้ (อาจไม่มีแทร็กเสียง) — ไฟล์ผลลัพธ์จะไม่มีเสียง", "w");
+    return null;
+  }
+  if (!buf || !buf.length) return null;
+
+  let ch = Math.min(2, buf.numberOfChannels);
+  const rate = buf.sampleRate;
+  const planes = [];
+  for (let c = 0; c < ch; c++) planes.push(buf.getChannelData(c));
+  if (buf.numberOfChannels > 2) onLog("เสียงต้นฉบับมี " + buf.numberOfChannels + " แชนแนล ตัดเหลือสเตอริโอ", "w");
+
+  const codec = container === "mp4" ? "mp4a.40.2" : "opus";
+  const cfg = { codec, sampleRate: rate, numberOfChannels: ch, bitrate: 192000 };
+  try {
+    const sup = await AudioEncoder.isConfigSupported(cfg);
+    if (!sup.supported) throw new Error("no");
+  } catch (e) {
+    onLog("เข้ารหัสเสียงเป็น " + codec + " ไม่ได้ — ไฟล์ผลลัพธ์จะไม่มีเสียง", "w");
+    return null;
+  }
+
+  const chunks = [];
+  let desc = null, err = null;
+  const enc = new AudioEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc) {
+        desc = new Uint8Array(meta.decoderConfig.description);
+      }
+      const d = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(d);
+      chunks.push({ data: d, pts: chunk.timestamp, dur: chunk.duration || 0, key: chunk.type === "key" });
+    },
+    error: (e) => { err = e; },
+  });
+  enc.configure(cfg);
+
+  const FR = 1024;
+  const total = buf.length;
+  for (let off = 0; off < total; off += FR) {
+    if (err) break;
+    const n = Math.min(FR, total - off);
+    const data = new Float32Array(n * ch);
+    for (let c = 0; c < ch; c++) data.set(planes[c].subarray(off, off + n), c * n);
+    const ad = new AudioData({
+      format: "f32-planar", sampleRate: rate, numberOfFrames: n, numberOfChannels: ch,
+      timestamp: Math.round(off / rate * 1e6), data,
+    });
+    enc.encode(ad);
+    ad.close();
+    if (enc.encodeQueueSize > 64) await new Promise((r) => setTimeout(r, 0));
+  }
+  await enc.flush();
+  enc.close();
+  if (err) { onLog("เข้ารหัสเสียงล้มเหลว: " + err.message, "w"); return null; }
+  if (!chunks.length) return null;
+  // ระยะของก้อนสุดท้ายบางทีเป็น 0 — เติมให้เท่ากับก้อนก่อนหน้า
+  const defDur = chunks.length > 1 ? chunks[1].pts - chunks[0].pts : Math.round(FR / rate * 1e6);
+  for (const c of chunks) if (!c.dur) c.dur = defDur;
+  onLog("เข้ารหัสเสียงแล้ว " + chunks.length + " ก้อน (" + codec + ", " + rate + " Hz, " + ch + " ch)", "g");
+  return { chunks, desc, rate, ch, codec };
+}
+
+/* ==========================================================================
+   งานหลัก
+   ========================================================================== */
+$("goBtn").addEventListener("click", () => run().catch((e) => {
+  log("ล้มเหลว: " + (e && e.message || e), "e");
+  toast("ทำไม่สำเร็จ — ดูรายละเอียดในบันทึก");
+  finishUI();
+}));
+$("stopBtn").addEventListener("click", () => { state.cancel = true; $("stopBtn").disabled = true; log("กำลังหยุด…", "w"); });
+
+function finishUI() {
+  state.running = false;
+  $("goBtn").disabled = !state.file;
+  $("stopBtn").classList.add("hide");
+  $("stopBtn").disabled = false;
+}
+
+async function run() {
+  if (state.running) return;
+  const p = plan();
+  if (!p) { toast("ยังไม่ได้เลือกไฟล์"); return; }
+  const codecInfo = available.find((c) => c.key === opt.codec);
+  if (!codecInfo) { toast("ไม่มีโคเดกที่ใช้ได้"); return; }
+
+  // เลือกที่เก็บผลลัพธ์ก่อน เพราะต้องอยู่ในจังหวะที่ผู้ใช้เพิ่งกดปุ่ม
+  const ext = codecInfo.container === "mp4" ? "mp4" : "webm";
+  const outName = state.file.name.replace(/\.[^.]+$/, "") + "_" + p.outH + "p." + ext;
+  let sink;
+  if (opt.fsSave && "showSaveFilePicker" in self) {
+    try {
+      const h = await self.showSaveFilePicker({
+        suggestedName: outName,
+        types: [{ description: ext.toUpperCase(), accept: { ["video/" + ext]: ["." + ext] } }],
+      });
+      sink = new FileSink(h, await h.createWritable());
+    } catch (e) { log("ไม่ได้เลือกไฟล์ปลายทาง ใช้หน่วยความจำแทน", "w"); }
+  }
+  if (!sink) sink = new MemSink();
+
+  state.running = true;
+  state.cancel = false;
+  state.result = null;
+  $("goBtn").disabled = true;
+  $("stopBtn").classList.remove("hide");
+  $("dlBtn").classList.add("hide");
+  $("progWrap").classList.remove("hide");
+  $("outPh").classList.add("hide");
+  $("log").innerHTML = "";
+  log("เริ่ม — " + state.w + "×" + state.h + " → " + p.outW + "×" + p.outH + " @ " + p.fps.toFixed(3) + " fps, "
+      + (p.bitrate / 1e6).toFixed(1) + " Mbps, " + codecInfo.codec);
+
+  const v = state.video;
+  v.pause();
+
+  // ---- ตัวขยายภาพ ----
+  const scaler = new GLScaler();
+  scaler.setup({
+    srcW: state.w, srcH: state.h, crop: p.crop, dst: p.dst,
+    outW: p.outW, outH: p.outH, kernel: opt.kernel, sharp: opt.sharp, hiPrec: opt.hiPrec,
+  });
+  if (opt.hiPrec && !scaler.float && !scaler.half) log("การ์ดจอนี้ไม่รองรับบัฟเฟอร์ 16-bit ใช้ 8-bit แทน", "w");
+
+  const prev = $("preview");
+  const pctx = prev.getContext("2d");
+  if (opt.preview) {
+    const pw = Math.min(960, p.outW);
+    prev.width = pw;
+    prev.height = Math.round(pw * p.outH / p.outW);
+    prev.classList.remove("hide");
+    $("outTagIn").classList.remove("hide");
+  } else {
+    prev.classList.add("hide");
+  }
+
+  // ---- เสียง ----
+  let audio = null;
+  if (opt.audio) {
+    log("กำลังจัดการเสียง…");
+    audio = await encodeAudio(state.file, codecInfo.container, log);
+  }
+
+  // ---- muxer ----
+  const mux = codecInfo.container === "mp4" ? new MP4Muxer(sink) : new WebMMuxer(sink);
+  await mux.start();
+  let vTrack = -1, aTrack = -1;
+  let audioIdx = 0;
+
+  const flushAudioUpTo = async (ptsUs) => {
+    if (!audio || aTrack < 0) return;
+    while (audioIdx < audio.chunks.length && audio.chunks[audioIdx].pts <= ptsUs) {
+      await mux.writeSample(aTrack, audio.chunks[audioIdx]);
+      audioIdx++;
+    }
+  };
+
+  // ---- ตัวเข้ารหัสวิดีโอ ----
+  let encErr = null;
+  let written = 0, bytesOut = 0;
+  // การเขียนทุกครั้งต่อคิวกันเป็นสายเดียว ตำแหน่งในไฟล์จะได้ไม่สลับกัน
+  let chain = Promise.resolve();
+  const queueWrite = (fn) => { chain = chain.then(fn).catch((e) => { encErr = encErr || e; }); };
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      try {
+        if (vTrack < 0) {
+          const dc = meta && meta.decoderConfig;
+          const desc = dc && dc.description ? new Uint8Array(dc.description) : null;
+          if (codecInfo.container === "mp4") {
+            if (!desc) throw new Error("ตัวเข้ารหัสไม่ได้ส่งค่า config มา จึงเขียน MP4 ไม่ได้");
+            vTrack = mux.addVideoTrack({
+              timescale: p.fn, width: p.outW, height: p.outH,
+              stsd: videoSampleEntry(codecInfo.fmt, p.outW, p.outH, box(codecInfo.cfgBox, desc)),
+            });
+            if (audio) {
+              aTrack = mux.addAudioTrack({
+                timescale: audio.rate, width: 0, height: 0,
+                stsd: audioSampleEntry(audio.rate, audio.ch, audio.desc || new Uint8Array([0x11, 0x90])),
+              });
+            }
+          } else {
+            vTrack = mux.addVideoTrack({
+              codecId: codecInfo.fmt, width: p.outW, height: p.outH,
+              defaultDuration: Math.round(p.fd * 1e9 / p.fn),
+              codecPrivate: desc,
+            });
+            if (audio) {
+              aTrack = mux.addAudioTrack({
+                codecId: "A_OPUS", sampleRate: audio.rate, channels: audio.ch,
+                codecPrivate: audio.desc,
+              });
+            }
+          }
+        }
+        const d = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(d);
+        bytesOut += d.length;
+        const sample = {
+          data: d, key: chunk.type === "key", pts: chunk.timestamp,
+          dur: chunk.duration || Math.round(p.fd * 1e6 / p.fn),
+        };
+        queueWrite(async () => {
+          await mux.writeSample(vTrack, sample);
+          await flushAudioUpTo(sample.pts);
+        });
+        written++;
+      } catch (e) { encErr = e; }
+    },
+    error: (e) => { encErr = e; },
+  });
+
+  const baseCfg = {
+    codec: codecInfo.codec,
+    width: p.outW, height: p.outH,
+    bitrate: p.bitrate,
+    framerate: p.fps,
+    latencyMode: "quality",
+    bitrateMode: "variable",
+  };
+  if (codecInfo.container === "mp4" && codecInfo.key === "h264") baseCfg.avc = { format: "avc" };
+  if (codecInfo.container === "mp4" && codecInfo.key === "hevc") baseCfg.hevc = { format: "hevc" };
+  let cfg = Object.assign({}, baseCfg, { hardwareAcceleration: opt.hw ? "prefer-hardware" : "prefer-software" });
+  try {
+    const r = await VideoEncoder.isConfigSupported(cfg);
+    if (!r.supported) throw new Error("no");
+  } catch (e) {
+    cfg = Object.assign({}, baseCfg);
+    log("ตั้งค่าตัวเข้ารหัสตามที่เลือกไม่ได้ ปล่อยให้เบราว์เซอร์เลือกเอง", "w");
+  }
+  encoder.configure(cfg);
+
+  const waitQueue = async (max) => {
+    while (encoder.encodeQueueSize > max && !encErr) {
+      await new Promise((r) => {
+        const h = () => { encoder.removeEventListener("dequeue", h); r(); };
+        encoder.addEventListener("dequeue", h);
+        setTimeout(h, 50);
+      });
+    }
+  };
+
+  const frameDurUs = p.fd * 1e6 / p.fn;
+  const gopFrames = Math.max(1, Math.round(opt.gop * p.fps));
+  const t0 = performance.now();
+  let done = 0;
+
+  const tick = (extra) => {
+    const el = (performance.now() - t0) / 1000;
+    const rate = done / Math.max(el, 0.001);
+    $("progBar").style.width = (done / p.frames * 100).toFixed(1) + "%";
+    $("mSpeed").textContent = rate.toFixed(1);
+    $("mSize").textContent = fmtBytes(bytesOut);
+    $("progText").textContent = "เฟรม " + done.toLocaleString() + " / " + p.frames.toLocaleString()
+      + " · ผ่านไป " + fmtTime(el) + " · เหลืออีกราว " + fmtTime((p.frames - done) / Math.max(rate, .01))
+      + (extra ? " · " + extra : "");
+  };
+
+  const encodeOne = async (i) => {
+    scaler.render(v);
+    if (opt.preview && (i % 8 === 0)) pctx.drawImage(scaler.canvas, 0, 0, prev.width, prev.height);
+    const frame = new VideoFrame(scaler.canvas, {
+      timestamp: Math.round(i * frameDurUs),
+      duration: Math.round(frameDurUs),
+    });
+    encoder.encode(frame, { keyFrame: i % gopFrames === 0 });
+    frame.close();
+    done = i + 1;
+    await waitQueue(4);
+  };
+
+  const canPlayback = opt.read === "play" && !!v.requestVideoFrameCallback;
+  if (opt.read === "play" && !canPlayback) log("เบราว์เซอร์นี้ไม่มี requestVideoFrameCallback ใช้โหมดแม่นทุกเฟรมแทน", "w");
+
+  try {
+    if (!canPlayback) {
+      for (let i = 0; i < p.frames; i++) {
+        if (state.cancel || encErr) break;
+        const t = Math.min((i + 0.5) / p.fps, Math.max(0, state.dur - 1e-3));
+        await seekTo(v, t);
+        await encodeOne(i);
+        if (i % 4 === 0) tick();
+      }
+    } else {
+      await playbackPass(v, p, encodeOne, tick);
+    }
+    if (encErr) throw encErr;
+
+    log("เข้ารหัสครบแล้ว กำลังปิดไฟล์…");
+    await encoder.flush();
+    encoder.close();
+    await chain;
+    if (audio && aTrack >= 0) { queueWrite(() => flushAudioUpTo(Infinity)); await chain; }
+    if (encErr) throw encErr;
+    if (vTrack < 0) throw new Error("ตัวเข้ารหัสไม่ได้ส่งข้อมูลออกมาเลย");
+
+    const blob = await mux.finalize();
+    tick();
+    finishUI();
+    $("mSize").textContent = fmtBytes(sink.pos);
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const a = $("dlBtn");
+      a.href = url;
+      a.download = outName;
+      a.textContent = "ดาวน์โหลด " + fmtBytes(blob.size);
+      a.classList.remove("hide");
+      state.result = { blob, name: outName };
+      log("เสร็จ — " + outName + " (" + fmtBytes(blob.size) + ")", "g");
+    } else {
+      log("เสร็จ — เขียนลงไฟล์ที่เลือกไว้เรียบร้อย (" + fmtBytes(sink.pos) + ")", "g");
+    }
+    $("barNote").textContent = state.cancel ? "หยุดกลางคัน — ไฟล์มีเฉพาะส่วนที่ทำไปแล้ว" : "";
+    toast(state.cancel ? "หยุดแล้ว ไฟล์บันทึกเท่าที่ทำได้" : "เสร็จเรียบร้อย");
+  } catch (e) {
+    try { encoder.close(); } catch (_) {}
+    await sink.abort();
+    throw e;
+  }
+}
+
+/* โหมดเล่นจริง: ดักทุกเฟรมที่ถูกวาด แล้วแมปลงช่องเวลาแบบเฟรมเรตคงที่ */
+function playbackPass(v, p, encodeOne, tick) {
+  return new Promise((resolve, reject) => {
+    let next = 0;
+    let busy = false;
+    let over = false;
+    const finish = () => { if (over) return; over = true; v.pause(); resolve(); };
+    const cb = async (now, md) => {
+      if (over) return;
+      if (state.cancel) return finish();
+      if (busy) { v.requestVideoFrameCallback(cb); return; }
+      busy = true;
+      try {
+        const idx = Math.min(p.frames - 1, Math.floor(md.mediaTime * p.fps + 1e-6));
+        while (next <= idx) { await encodeOne(next); next++; }
+        tick(next <= idx + 1 ? "" : "เติมเฟรมซ้ำ");
+      } catch (e) { v.pause(); return reject(e); }
+      busy = false;
+      if (next >= p.frames) return finish();
+      v.requestVideoFrameCallback(cb);
+    };
+    v.addEventListener("ended", () => {
+      // เฟรมที่ยังขาดตอนจบ เติมด้วยเฟรมสุดท้าย
+      (async () => {
+        while (busy && !over) await new Promise((r) => setTimeout(r, 10));
+        if (over) return;
+        try { while (next < p.frames && !state.cancel) { await encodeOne(next); next++; } } catch (e) { return reject(e); }
+        finish();
+      })();
+    }, { once: true });
+    v.currentTime = 0;
+    v.playbackRate = 1;
+    v.muted = true;
+    v.play().then(() => v.requestVideoFrameCallback(cb)).catch(reject);
+  });
+}
+
+/* เผยสถานะไว้ให้เทสต์เรียกดู */
+self.__vu = { state, opt, plan, GLScaler, MP4Muxer, WebMMuxer, get available() { return available; } };
+</script>
